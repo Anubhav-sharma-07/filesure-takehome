@@ -1,0 +1,43 @@
+{
+  "note": "Synthetic test fixture with duplicate ID (mixed date formats) and revised accounts.",
+  "company": "Kaveri Foods Private Limited",
+  "filings": [
+    {
+      "id": "D1001",
+      "form": "Accounts",
+      "filed": "25/10/2022",
+      "financial_year": "2021-22",
+      "unit": "lakhs",
+      "revenue": 210.0,
+      "profit": 18.0
+    },
+    {
+      "id": "D1001",
+      "form": "Accounts",
+      "filed": "2022-10-25",
+      "financial_year": "2021-22",
+      "unit": "lakhs",
+      "revenue": 210.0,
+      "profit": 18.0
+    },
+    {
+      "id": "D1002",
+      "form": "Accounts",
+      "filed": "2023-10-15",
+      "financial_year": "2022-23",
+      "unit": "lakhs",
+      "revenue": 250.0,
+      "profit": 22.0
+    },
+    {
+      "id": "D1003",
+      "form": "Accounts",
+      "filed": "2023-12-01",
+      "financial_year": "2022-23",
+      "unit": "lakhs",
+      "revenue": 262.0,
+      "profit": 20.5,
+      "note": "Revised"
+    }
+  ]
+}

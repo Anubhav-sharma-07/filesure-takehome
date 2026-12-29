@@ -1,0 +1,33 @@
+{
+  "note": "Synthetic test fixture with a suspected unit inconsistency in FY 2022-23.",
+  "company": "Satpura Components Private Limited",
+  "filings": [
+    {
+      "id": "U1001",
+      "form": "Accounts",
+      "filed": "2022-10-20",
+      "financial_year": "2021-22",
+      "unit": "crores",
+      "revenue": 4.2,
+      "profit": 0.35
+    },
+    {
+      "id": "U1002",
+      "form": "Accounts",
+      "filed": "2023-10-20",
+      "financial_year": "2022-23",
+      "unit": "lakhs",
+      "revenue": 5.8,
+      "profit": 0.51
+    },
+    {
+      "id": "U1003",
+      "form": "Accounts",
+      "filed": "2024-10-20",
+      "financial_year": "2023-24",
+      "unit": "crores",
+      "revenue": 7.4,
+      "profit": 0.66
+    }
+  ]
+}
