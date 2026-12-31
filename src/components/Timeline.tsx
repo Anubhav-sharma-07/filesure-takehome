@@ -12,7 +12,7 @@ interface TimelineProps {
   years: StoryYear[];
 }
 
-function renderStatusBadge(year: StoryYear) {
+function renderStatus(year: StoryYear) {
   switch (year.status) {
     case 'missing':
       return (
@@ -32,71 +32,83 @@ function renderStatusBadge(year: StoryYear) {
       return (
         <span className="badge badge--accent">
           <FileDiff size={12} aria-hidden="true" />
-          Revised filing used
+          Revised used
         </span>
       );
     default:
-      return <span className="badge badge--neutral">Reported</span>;
+      return <span className="tl-status-quiet">Reported</span>;
   }
+}
+
+function markerClass(year: StoryYear): string {
+  if (year.status === 'missing') return 'tl-marker tl-marker--missing';
+  if (year.status === 'suspected-unit-error') return 'tl-marker tl-marker--warn';
+  if (year.isLoss) return 'tl-marker tl-marker--loss';
+  if (year.status === 'revised') return 'tl-marker tl-marker--revised';
+  return 'tl-marker';
 }
 
 export function Timeline({ years }: TimelineProps) {
   const newestFirst = [...years].reverse();
 
   return (
-    <section id="timeline" className="section-card" aria-labelledby="timeline-heading">
-      <div className="section-header">
+    <section id="timeline" className="ed-chapter" aria-labelledby="timeline-heading">
+      <div className="ed-chapter__header">
+        <span className="brief-eyebrow">02 / Company timeline</span>
         <h2 id="timeline-heading" className="section-title">
-          Year-by-year timeline
+          Year-by-year filing history
         </h2>
         <p className="section-subtitle">
-          Newest financial year first (Indian FY: April to March). Reported figures are always shown
-          as the default; expand any year to see source filing IDs and events.
+          Newest financial year first (Indian FY: April to March). Reported figures are shown as the
+          default; expand any year to inspect source filing IDs, provenance, superseded filings, and
+          events.
         </p>
       </div>
 
       {newestFirst.length === 0 ? (
         <p className="section-subtitle">No accounts filings are available for a timeline yet.</p>
       ) : (
-        <ol className="timeline-list">
-          {newestFirst.map((year) => {
-            const cardClass =
-              year.status === 'missing'
-                ? 'year-card year-card--missing'
-                : year.status === 'suspected-unit-error'
-                  ? 'year-card year-card--suspect'
-                  : 'year-card';
+        <ol className="tl-spine">
+          {newestFirst.map((year) => (
+            <li
+              key={year.financialYear}
+              className={`tl-entry ${year.status === 'missing' ? 'tl-entry--missing' : ''} ${year.status === 'suspected-unit-error' ? 'tl-entry--suspect' : ''}`}
+            >
+              <span className={markerClass(year)} aria-hidden="true" />
 
-            return (
-              <li key={year.financialYear} className={cardClass}>
-                <div className="year-card__header-band">
-                  <div className="year-card__heading">
-                    <h3 className="year-card__fy">FY {year.financialYear}</h3>
-                    {renderStatusBadge(year)}
+              <div className="tl-entry__body">
+                <div className="tl-entry__head">
+                  <div className="tl-entry__title-group">
+                    <h3 className="tl-entry__fy">FY {year.financialYear}</h3>
+                    {renderStatus(year)}
                     {year.isLoss && (
                       <span className="badge badge--loss">
                         <TrendingDown size={12} aria-hidden="true" />
-                        Loss
+                        Loss year
                       </span>
                     )}
+                    {year.filingIds[0] && (
+                      <span className="filing-ref">{year.filingIds[0]}</span>
+                    )}
                     {year.filed && (
-                      <span className="overview-item__hint">Filed {year.filed}</span>
+                      <span className="tl-entry__date tabular-nums">Filed {year.filed}</span>
                     )}
                   </div>
+
                   {year.status !== 'missing' && (
-                    <div className="year-card__inline-metrics">
-                      <span className="inline-metric">
-                        <span className="inline-metric__label">Rev</span>
+                    <div className="tl-entry__metrics">
+                      <span className="tl-metric">
+                        <span className="tl-metric__label">Rev</span>
                         <strong className="tabular-nums">
                           {year.revenueInr !== null ? formatInrCompact(year.revenueInr) : '—'}
                         </strong>
                       </span>
-                      <span className="inline-metric">
-                        <span className="inline-metric__label">
+                      <span className="tl-metric">
+                        <span className="tl-metric__label">
                           {year.isLoss ? 'Loss' : 'Profit'}
                         </span>
                         <strong
-                          className={`tabular-nums ${year.isLoss ? 'figure-box__value--loss' : ''}`}
+                          className={`tabular-nums ${year.isLoss ? 'ed-cell--loss' : ''}`}
                         >
                           {year.profitInr !== null ? formatInrCompact(year.profitInr) : '—'}
                         </strong>
@@ -106,123 +118,146 @@ export function Timeline({ years }: TimelineProps) {
                 </div>
 
                 {year.status === 'missing' ? (
-                  <p className="year-card__sentence">
-                    No Accounts filing is present for FY {year.financialYear}. Left as a gap (never
-                    treated as zero); absence from this export does not prove non-compliance.
+                  <p className="tl-entry__text">
+                    No Accounts filing is present in the supplied dataset for FY{' '}
+                    {year.financialYear}. Left as a gap (never zero); absence from this export does
+                    not prove non-compliance.
                   </p>
                 ) : (
                   <>
-                    <p className="year-card__sentence">{year.sentence}</p>
+                    <p className="tl-entry__text">{year.sentence}</p>
 
                     {year.unitAnomaly && (
-                      <div className="anomaly-box" role="note">
-                        <div className="anomaly-box__title">
-                          <AlertTriangle size={13} aria-hidden="true" />
-                          Unverified hypothesis — requires human review
-                        </div>
-                        {year.unitAnomaly.suggestedUnit &&
-                        year.unitAnomaly.inferredRevenueInr !== null &&
-                        year.unitAnomaly.inferredProfitInr !== null ? (
-                          <p>
-                            If the unit were <strong>{year.unitAnomaly.suggestedUnit}</strong>{' '}
-                            instead of <strong>{year.unitAnomaly.originalUnit}</strong>, revenue
-                            would be{' '}
-                            <strong className="tabular-nums">
-                              {formatInrCompact(year.unitAnomaly.inferredRevenueInr)}
-                            </strong>{' '}
-                            and profit{' '}
-                            <strong className="tabular-nums">
-                              {formatInrCompact(year.unitAnomaly.inferredProfitInr)}
-                            </strong>{' '}
-                            (confidence: {year.unitAnomaly.confidence}). This is not verified.
-                          </p>
-                        ) : (
-                          <p>{year.unitAnomaly.evidence}</p>
-                        )}
+                      <div className="tl-anomaly-note" role="note">
+                        <AlertTriangle size={14} aria-hidden="true" />
+                        <p>
+                          <strong>Unverified hypothesis — requires human review:</strong>{' '}
+                          {year.unitAnomaly.suggestedUnit &&
+                          year.unitAnomaly.inferredRevenueInr !== null &&
+                          year.unitAnomaly.inferredProfitInr !== null ? (
+                            <>
+                              If the unit were <strong>{year.unitAnomaly.suggestedUnit}</strong>{' '}
+                              instead of <strong>{year.unitAnomaly.originalUnit}</strong>, revenue
+                              would be{' '}
+                              <strong className="tabular-nums">
+                                {formatInrCompact(year.unitAnomaly.inferredRevenueInr)}
+                              </strong>{' '}
+                              and profit{' '}
+                              <strong className="tabular-nums">
+                                {formatInrCompact(year.unitAnomaly.inferredProfitInr)}
+                              </strong>{' '}
+                              (confidence: {year.unitAnomaly.confidence}). Reported values remain
+                              unchanged.
+                            </>
+                          ) : (
+                            year.unitAnomaly.evidence
+                          )}
+                        </p>
                       </div>
                     )}
                   </>
                 )}
 
-                <details className="disclosure">
-                  <summary className="disclosure__summary">
+                <details className="tl-disclosure">
+                  <summary className="tl-disclosure__summary">
                     <span>
-                      View source details &amp; events ({year.events.length})
+                      Inspect evidence &amp; events ({year.events.length})
+                      {year.supersededFilings.length > 0
+                        ? ` · ${year.supersededFilings.length} superseded`
+                        : ''}
                     </span>
-                    <ChevronDown size={16} aria-hidden="true" />
+                    <ChevronDown size={15} aria-hidden="true" />
                   </summary>
-                  <div className="disclosure__body">
+
+                  <div className="tl-disclosure__body">
                     {year.provenance && (
-                      <div className="provenance-grid">
-                        <div className="provenance-row">
-                          <span className="provenance-row__key">Revenue source</span>
-                          <span className="provenance-row__val tabular-nums">
-                            {year.provenance.revenue.filingId} · raw{' '}
-                            {year.provenance.revenue.rawValue}{' '}
-                            {year.provenance.revenue.originalUnit} ({year.provenance.revenue.valueType})
-                          </span>
+                      <dl className="tl-prov-grid">
+                        <div>
+                          <dt>Revenue source</dt>
+                          <dd className="tabular-nums">
+                            <span className="filing-ref">{year.provenance.revenue.filingId}</span>{' '}
+                            raw {year.provenance.revenue.rawValue}{' '}
+                            {year.provenance.revenue.originalUnit} → ₹
+                            {year.provenance.revenue.normalizedValue.toLocaleString('en-IN')} (
+                            {year.provenance.revenue.valueType})
+                          </dd>
                         </div>
-                        <div className="provenance-row">
-                          <span className="provenance-row__key">Profit source</span>
-                          <span className="provenance-row__val tabular-nums">
-                            {year.provenance.profit.filingId} · raw{' '}
-                            {year.provenance.profit.rawValue} {year.provenance.profit.originalUnit}{' '}
-                            ({year.provenance.profit.valueType})
-                          </span>
+                        <div>
+                          <dt>Profit source</dt>
+                          <dd className="tabular-nums">
+                            <span className="filing-ref">{year.provenance.profit.filingId}</span>{' '}
+                            raw {year.provenance.profit.rawValue}{' '}
+                            {year.provenance.profit.originalUnit} → ₹
+                            {year.provenance.profit.normalizedValue.toLocaleString('en-IN')} (
+                            {year.provenance.profit.valueType})
+                          </dd>
                         </div>
-                      </div>
+                      </dl>
                     )}
 
                     {year.unitAnomaly && (
-                      <p>
-                        <strong>Why flagged:</strong> {year.unitAnomaly.evidence}
+                      <p className="tl-entry__text">
+                        <strong>Anomaly evidence:</strong> {year.unitAnomaly.evidence}
                       </p>
                     )}
 
                     {year.supersededFilings.length > 0 && (
-                      <div>
-                        <p>
-                          <strong>Superseded earlier filing(s):</strong>
-                        </p>
-                        <ul className="events-list">
+                      <div className="tl-subblock">
+                        <p className="tl-subblock__label">Superseded earlier filing(s)</p>
+                        <ul className="tl-events">
                           {year.supersededFilings.map((sup) => (
-                            <li key={sup.filingId} className="event-item">
-                              <span className="event-item__title">
-                                {sup.filingId} (filed {sup.filed})
-                              </span>
-                              <span className="event-item__meta tabular-nums">
-                                Earlier revenue {sup.rawRevenue} {sup.unit} · profit {sup.rawProfit}{' '}
-                                {sup.unit}
-                              </span>
+                            <li key={sup.filingId} className="tl-event">
+                              <div className="tl-event__head">
+                                <span className="filing-ref">{sup.filingId}</span>
+                                <span className="tl-event__meta tabular-nums">
+                                  Filed {sup.filed}
+                                  {sup.note ? ` · ${sup.note}` : ''}
+                                </span>
+                              </div>
+                              <p className="tl-event__desc tabular-nums">
+                                Earlier reported: {sup.rawRevenue} {sup.unit} revenue,{' '}
+                                {sup.rawProfit} {sup.unit} profit (replaced by{' '}
+                                {year.filingIds[0] ?? 'later filing'}, preserved for audit).
+                              </p>
                             </li>
                           ))}
                         </ul>
                       </div>
                     )}
 
-                    {year.events.length > 0 ? (
-                      <ul className="events-list">
-                        {year.events.map((evt) => (
-                          <li
-                            key={evt.id}
-                            className={`event-item ${evt.isUnknownForm ? 'event-item--unknown' : ''}`}
-                          >
-                            <span className="event-item__title">{evt.title}</span>
-                            <span className="event-item__meta">
-                              {evt.filed} · Filing ID: {evt.filingId} · Form: {evt.form}
-                            </span>
-                            <span>{evt.description}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p>No filings were submitted within FY {year.financialYear} (April–March).</p>
-                    )}
+                    <div className="tl-subblock">
+                      <p className="tl-subblock__label">
+                        Filings &amp; events in FY {year.financialYear} (April–March)
+                      </p>
+                      {year.events.length > 0 ? (
+                        <ul className="tl-events">
+                          {year.events.map((evt) => (
+                            <li
+                              key={evt.id}
+                              className={`tl-event ${evt.isUnknownForm ? 'tl-event--unknown' : ''}`}
+                            >
+                              <div className="tl-event__head">
+                                <strong className="tl-event__title">{evt.title}</strong>
+                                <span className="filing-ref">{evt.filingId}</span>
+                                <span className="tl-event__meta tabular-nums">
+                                  {evt.filed} · {evt.form}
+                                </span>
+                              </div>
+                              <p className="tl-event__desc">{evt.description}</p>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="tl-event__desc">
+                          No filings were submitted during FY {year.financialYear}.
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </details>
-              </li>
-            );
-          })}
+              </div>
+            </li>
+          ))}
         </ol>
       )}
     </section>
