@@ -53,7 +53,11 @@ export function CompanyStory({
           <ChartSection years={story.years} />
         </Suspense>
         <Timeline years={story.years} />
-        <DataQuality issues={story.issues} />
+        <DataQuality
+          issues={story.issues}
+          conflictHistory={story.conflictHistory}
+          years={story.years}
+        />
         <FileUpload
           dataSource={dataSource}
           onStoryLoaded={onStoryLoaded}

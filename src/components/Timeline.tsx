@@ -44,7 +44,7 @@ export function Timeline({ years }: TimelineProps) {
   const newestFirst = [...years].reverse();
 
   return (
-    <section className="section-card" aria-labelledby="timeline-heading">
+    <section id="timeline" className="section-card" aria-labelledby="timeline-heading">
       <div className="section-header">
         <h2 id="timeline-heading" className="section-title">
           Year-by-year timeline
@@ -69,55 +69,49 @@ export function Timeline({ years }: TimelineProps) {
 
             return (
               <li key={year.financialYear} className={cardClass}>
-                <div className="year-card__top">
+                <div className="year-card__header-band">
                   <div className="year-card__heading">
                     <h3 className="year-card__fy">FY {year.financialYear}</h3>
                     {renderStatusBadge(year)}
                     {year.isLoss && (
                       <span className="badge badge--loss">
                         <TrendingDown size={12} aria-hidden="true" />
-                        Loss year
+                        Loss
                       </span>
                     )}
+                    {year.filed && (
+                      <span className="overview-item__hint">Filed {year.filed}</span>
+                    )}
                   </div>
-                  {year.filed && (
-                    <span className="overview-item__hint">Filed {year.filed}</span>
+                  {year.status !== 'missing' && (
+                    <div className="year-card__inline-metrics">
+                      <span className="inline-metric">
+                        <span className="inline-metric__label">Rev</span>
+                        <strong className="tabular-nums">
+                          {year.revenueInr !== null ? formatInrCompact(year.revenueInr) : '—'}
+                        </strong>
+                      </span>
+                      <span className="inline-metric">
+                        <span className="inline-metric__label">
+                          {year.isLoss ? 'Loss' : 'Profit'}
+                        </span>
+                        <strong
+                          className={`tabular-nums ${year.isLoss ? 'figure-box__value--loss' : ''}`}
+                        >
+                          {year.profitInr !== null ? formatInrCompact(year.profitInr) : '—'}
+                        </strong>
+                      </span>
+                    </div>
                   )}
                 </div>
 
                 {year.status === 'missing' ? (
                   <p className="year-card__sentence">
-                    No Accounts filing is present for FY {year.financialYear}. This year is left as
-                    a gap — it is never treated as zero, and absence from this export does not prove
-                    non-compliance.
+                    No Accounts filing is present for FY {year.financialYear}. Left as a gap (never
+                    treated as zero); absence from this export does not prove non-compliance.
                   </p>
                 ) : (
                   <>
-                    <div className="year-card__figures">
-                      <div className="figure-box">
-                        <span className="figure-box__label">Reported revenue</span>
-                        <span className="figure-box__value tabular-nums">
-                          {year.revenueInr !== null ? formatInrCompact(year.revenueInr) : '—'}
-                        </span>
-                        {year.yoy && (
-                          <span className="figure-box__yoy">{year.yoy.revenueLabel}</span>
-                        )}
-                      </div>
-                      <div className="figure-box">
-                        <span className="figure-box__label">
-                          Reported {year.isLoss ? 'loss' : 'profit'}
-                        </span>
-                        <span
-                          className={`figure-box__value tabular-nums ${year.isLoss ? 'figure-box__value--loss' : ''}`}
-                        >
-                          {year.profitInr !== null ? formatInrCompact(year.profitInr) : '—'}
-                        </span>
-                        {year.yoy && (
-                          <span className="figure-box__yoy">{year.yoy.profitLabel}</span>
-                        )}
-                      </div>
-                    </div>
-
                     <p className="year-card__sentence">{year.sentence}</p>
 
                     {year.unitAnomaly && (

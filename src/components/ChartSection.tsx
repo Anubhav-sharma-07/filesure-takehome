@@ -28,45 +28,44 @@ interface CustomTooltipProps {
 function ChartTooltip({ active, payload, metric }: CustomTooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
   const point = payload[0].payload;
+  const rawInr = metric === 'revenue' ? point.revenueInr : point.profitInr;
 
   return (
     <div className="chart-tooltip">
-      <div className="chart-tooltip__title">FY {point.financialYear}</div>
+      <div className="chart-tooltip__header">
+        <span className="chart-tooltip__title">FY {point.financialYear}</span>
+        {point.filingId && <span className="chart-tooltip__id">{point.filingId}</span>}
+      </div>
       {point.isMissing ? (
         <div className="chart-tooltip__row">Missing accounts — not treated as zero</div>
-      ) : metric === 'revenue' ? (
-        <>
-          <div className="chart-tooltip__row tabular-nums">
-            <strong>Revenue:</strong>{' '}
-            {point.revenueInr !== null ? formatInrCompact(point.revenueInr) : '—'}
-          </div>
-          {point.yoyRevenueLabel && (
-            <div className="chart-tooltip__meta">{point.yoyRevenueLabel}</div>
-          )}
-        </>
       ) : (
         <>
           <div className="chart-tooltip__row tabular-nums">
-            <strong>{point.isLoss ? 'Loss:' : 'Profit:'}</strong>{' '}
-            {point.profitInr !== null ? formatInrCompact(point.profitInr) : '—'}
+            <strong>{metric === 'revenue' ? 'Reported revenue:' : point.isLoss ? 'Reported loss:' : 'Reported profit:'}</strong>{' '}
+            {rawInr !== null ? formatInrCompact(rawInr) : '—'}
           </div>
-          {point.yoyProfitLabel && (
-            <div className="chart-tooltip__meta">{point.yoyProfitLabel}</div>
+          {rawInr !== null && (
+            <div className="chart-tooltip__meta tabular-nums">
+              Normalized: ₹{rawInr.toLocaleString('en-IN')}
+            </div>
+          )}
+          {(metric === 'revenue' ? point.yoyRevenueLabel : point.yoyProfitLabel) && (
+            <div className="chart-tooltip__meta">
+              {metric === 'revenue' ? point.yoyRevenueLabel : point.yoyProfitLabel}
+            </div>
           )}
         </>
       )}
       <div className="chart-tooltip__meta">{point.unitStatusLabel}</div>
-      {point.filingId && (
-        <div className="chart-tooltip__meta">Filing ID: {point.filingId}</div>
-      )}
       {point.isSuspectUnit && point.suggestedUnit && (
         <div className="chart-tooltip__warn">
-          Unverified alternative ({point.suggestedUnit}):{' '}
+          Unverified hypothesis ({point.suggestedUnit}):{' '}
           {metric === 'revenue' && point.inferredRevenueInr !== null
             ? formatInrCompact(point.inferredRevenueInr)
             : metric === 'profit' && point.inferredProfitInr !== null
               ? formatInrCompact(point.inferredProfitInr)
-              : '—'}
+              : '—'}{' '}
+          (not plotted)
         </div>
       )}
     </div>
@@ -80,7 +79,7 @@ export function ChartSection({ years }: ChartSectionProps) {
   const dense = data.length > 12;
 
   return (
-    <section className="section-card" aria-labelledby="charts-heading">
+    <section id="charts" className="section-card" aria-labelledby="charts-heading">
       <div className="section-header">
         <h2 id="charts-heading" className="section-title">
           Revenue and profit trends

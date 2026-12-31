@@ -14,7 +14,15 @@ import { parseFinancialYear, UNIT_FACTORS } from './validate.ts';
 const UNIT_ERROR_THRESHOLD = 20;
 const UNIT_FIT_THRESHOLD = 3;
 
-function formatRatio(r: number): string {
+export function formatRatio(r: number): string {
+  if (!Number.isFinite(r) || r < 0) return 'unavailable';
+  if (r === 0) return '0%';
+  if (r < 0.1) {
+    const pct = r * 100;
+    if (pct < 0.01) return '<0.01%';
+    const formatted = pct < 1 ? Number(pct.toFixed(2)) : Number(pct.toFixed(1));
+    return `${formatted}%`;
+  }
   return `${Number(r.toFixed(1))}x`;
 }
 

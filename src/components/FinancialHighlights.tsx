@@ -19,9 +19,11 @@ export function FinancialHighlights({ summary, years }: FinancialHighlightsProps
       </h2>
       <div className="highlights-grid">
         <article className="kpi-card">
-          <div className="kpi-card__label">
-            <TrendingUp size={16} aria-hidden="true" />
-            Latest reported revenue
+          <div className="kpi-card__top">
+            <span className="kpi-card__label">Latest reported revenue</span>
+            <span className="kpi-card__icon" aria-hidden="true">
+              <TrendingUp size={15} />
+            </span>
           </div>
           <div className="kpi-card__value tabular-nums">
             {summary.latestRevenueInr !== null ? formatInrCompact(summary.latestRevenueInr) : '—'}
@@ -29,9 +31,11 @@ export function FinancialHighlights({ summary, years }: FinancialHighlightsProps
           <div className="kpi-card__meta">
             {latestYear ? (
               <>
-                <span>FY {latestYear.financialYear}</span>
+                <span className="kpi-meta-strong">FY {latestYear.financialYear}</span>
                 <span className="badge badge--neutral">Reported</span>
-                {latestYear.filingIds[0] && <span>ID: {latestYear.filingIds[0]}</span>}
+                {latestYear.filingIds[0] && (
+                  <span className="kpi-filing-id">ID: {latestYear.filingIds[0]}</span>
+                )}
               </>
             ) : (
               <span>No accounts reported</span>
@@ -40,13 +44,16 @@ export function FinancialHighlights({ summary, years }: FinancialHighlightsProps
         </article>
 
         <article className="kpi-card">
-          <div className="kpi-card__label">
-            {latestProfitIsLoss ? (
-              <TrendingDown size={16} aria-hidden="true" />
-            ) : (
-              <TrendingUp size={16} aria-hidden="true" />
-            )}
-            Latest reported {latestProfitIsLoss ? 'loss' : 'profit'}
+          <div className="kpi-card__top">
+            <span className="kpi-card__label">
+              Latest reported {latestProfitIsLoss ? 'loss' : 'profit'}
+            </span>
+            <span
+              className={`kpi-card__icon ${latestProfitIsLoss ? 'kpi-card__icon--loss' : ''}`}
+              aria-hidden="true"
+            >
+              {latestProfitIsLoss ? <TrendingDown size={15} /> : <TrendingUp size={15} />}
+            </span>
           </div>
           <div
             className={`kpi-card__value tabular-nums ${latestProfitIsLoss ? 'kpi-card__value--loss' : ''}`}
@@ -56,7 +63,7 @@ export function FinancialHighlights({ summary, years }: FinancialHighlightsProps
           <div className="kpi-card__meta">
             {latestYear ? (
               <>
-                <span>FY {latestYear.financialYear}</span>
+                <span className="kpi-meta-strong">FY {latestYear.financialYear}</span>
                 <span className={latestProfitIsLoss ? 'badge badge--loss' : 'badge badge--neutral'}>
                   {latestProfitIsLoss ? 'Loss · Reported' : 'Reported'}
                 </span>
@@ -68,9 +75,14 @@ export function FinancialHighlights({ summary, years }: FinancialHighlightsProps
         </article>
 
         <article className="kpi-card">
-          <div className="kpi-card__label">
-            <AlertTriangle size={16} aria-hidden="true" />
-            Loss-making years
+          <div className="kpi-card__top">
+            <span className="kpi-card__label">Loss-making years</span>
+            <span
+              className={`kpi-card__icon ${summary.lossYearsCount > 0 ? 'kpi-card__icon--warn' : ''}`}
+              aria-hidden="true"
+            >
+              <AlertTriangle size={15} />
+            </span>
           </div>
           <div className="kpi-card__value tabular-nums">{summary.lossYearsCount}</div>
           <div className="kpi-card__meta">

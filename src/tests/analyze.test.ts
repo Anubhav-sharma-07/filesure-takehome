@@ -3,7 +3,7 @@ import sampleData from '../data/filings.json' with { type: 'json' };
 import { validateInput } from '../lib/validate.ts';
 import { normalizeFilings } from '../lib/normalize.ts';
 import { resolveFilings } from '../lib/resolve.ts';
-import { analyzeResolution } from '../lib/analyze.ts';
+import { analyzeResolution, formatRatio } from '../lib/analyze.ts';
 
 function runAnalyze(input: unknown) {
   const v = validateInput(input);
@@ -122,5 +122,25 @@ describe('analyze.ts', () => {
     expect(fy2324.unitAnomaly?.suggestedUnit).toBeNull();
     expect(fy2324.unitAnomaly?.confidence).toBe('low');
     expect(fy2324.unitAnomaly?.requiresHumanReview).toBe(true);
+  });
+
+  it('formats very small positive ratios as percentages instead of 0x and guards zero denominators', () => {
+    expect(formatRatio(891_000 / 63_800_000)).toBe('1.4%');
+    expect(formatRatio(891_000 / 112_460_000)).toBe('0.79%');
+    expect(formatRatio(0.00005)).toBe('<0.01%');
+    expect(formatRatio(89_100_000 / 63_800_000)).toBe('1.4x');
+    expect(formatRatio(89_100_000 / 112_460_000)).toBe('0.8x');
+    expect(formatRatio(0)).toBe('0%');
+    expect(formatRatio(1 / 0)).toBe('unavailable');
+    expect(formatRatio(0 / 0)).toBe('unavailable');
+    expect(formatRatio(-0.5)).toBe('unavailable');
+
+    const analysis = runAnalyze(sampleData);
+    const fy2324 = analysis.years.find((y) => y.financialYear === '2023-24')!;
+    expect(fy2324.unitAnomaly?.evidence).toContain('1.4% of FY 2022-23');
+    expect(fy2324.unitAnomaly?.evidence).toContain('0.79% of FY 2024-25');
+    expect(fy2324.unitAnomaly?.evidence).toContain('1.4x of FY 2022-23');
+    expect(fy2324.unitAnomaly?.evidence).toContain('0.8x of FY 2024-25');
+    expect(fy2324.unitAnomaly?.evidence).not.toContain('0x');
   });
 });

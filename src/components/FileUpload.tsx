@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import type { ChangeEvent, FormEvent } from 'react';
+import type { ChangeEvent, DragEvent, FormEvent } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -30,12 +30,11 @@ export function FileUpload({ dataSource, onStoryLoaded, onResetSample }: FileUpl
   const [selectedFile, setSelectedFile] = useState<{ name: string; size: number } | null>(null);
   const [pastedText, setPastedText] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<ValidationError | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
+  const processSelectedFile = async (file: File) => {
 
     setSelectedFile({ name: file.name, size: file.size });
     setError(null);
@@ -101,6 +100,29 @@ export function FileUpload({ dataSource, onStoryLoaded, onResetSample }: FileUpl
     }
   };
 
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    void processSelectedFile(file);
+  };
+
+  const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragging(false);
+    const file = event.dataTransfer.files?.[0];
+    if (!file) return;
+    void processSelectedFile(file);
+  };
+
   const handlePasteSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
@@ -151,14 +173,19 @@ export function FileUpload({ dataSource, onStoryLoaded, onResetSample }: FileUpl
       </div>
 
       <div className="upload-grid">
-        <div className="upload-panel">
+        <div
+          className={`upload-panel upload-dropzone ${isDragging ? 'upload-dropzone--active' : ''}`}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+        >
           <div className="upload-panel__header">
             <FileJson size={18} className="chart-placeholder__icon" aria-hidden="true" />
             <h3 className="upload-panel__title">Upload JSON file</h3>
           </div>
           <p className="upload-panel__desc">
-            Select a <code>.json</code> file up to 2 MB. If validation fails, the currently
-            displayed story stays intact.
+            Drag and drop a <code>.json</code> file here, or choose one (max 2 MB). If validation
+            fails, the currently displayed story stays intact.
           </p>
           <div className="upload-panel__actions">
             <div className="file-picker-wrap">
