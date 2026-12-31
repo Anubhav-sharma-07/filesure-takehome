@@ -19,40 +19,61 @@ export function Header({ companyName, note, dataSource }: HeaderProps) {
   const isSample = dataSource.kind === 'sample';
 
   return (
-    <header className="site-header">
-      <div className="container site-header__inner">
-        <div className="site-header__top">
-          <div className="brand-group">
-            <span className="brand-mark">
-              <FileText size={13} aria-hidden="true" />
-              FileSure · Filing Intelligence
-            </span>
-            <h1 className="company-heading">{companyName}</h1>
-          </div>
-          <div className="header-meta">
+    <>
+      <header className="site-topbar">
+        <div className="container site-topbar__inner">
+          <a href="#summary" className="topbar-brand">
+            <FileText size={15} aria-hidden="true" />
+            <span>FileSure</span>
+          </a>
+
+          <nav className="topbar-nav" aria-label="Page sections">
+            {NAV_LINKS.map((link) => (
+              <a key={link.href} href={link.href} className="topbar-nav__link">
+                {link.label}
+              </a>
+            ))}
+          </nav>
+
+          <div className="topbar-source">
             {isSample ? (
               <span className="badge badge--warn" title={note ?? 'Made-up sample data'}>
                 <FlaskConical size={12} aria-hidden="true" />
-                Illustrative sample data
+                <span className="topbar-source__text">Illustrative sample</span>
               </span>
             ) : (
               <span className="badge badge--accent">
                 <Upload size={12} aria-hidden="true" />
-                {dataSource.kind === 'file'
-                  ? `Uploaded · ${dataSource.name}`
-                  : 'Pasted JSON data'}
+                <span className="topbar-source__text">
+                  {dataSource.kind === 'file' ? dataSource.name : 'Pasted JSON'}
+                </span>
               </span>
             )}
           </div>
         </div>
-        <nav className="section-nav" aria-label="Page sections">
-          {NAV_LINKS.map((link) => (
-            <a key={link.href} href={link.href} className="section-nav__link">
-              {link.label}
-            </a>
-          ))}
-        </nav>
+      </header>
+
+      <div className="editorial-title-band">
+        <div className="container editorial-title-band__inner">
+          <div className="editorial-title-band__meta">
+            <span className="editorial-eyebrow">Filing Intelligence Report</span>
+            <span className="editorial-source-mobile">
+              {isSample ? (
+                <span className="badge badge--warn" title={note ?? 'Made-up sample data'}>
+                  <FlaskConical size={12} aria-hidden="true" />
+                  Illustrative sample
+                </span>
+              ) : (
+                <span className="badge badge--accent">
+                  <Upload size={12} aria-hidden="true" />
+                  {dataSource.kind === 'file' ? dataSource.name : 'Pasted JSON'}
+                </span>
+              )}
+            </span>
+          </div>
+          <h1 className="editorial-company-title">{companyName}</h1>
+        </div>
       </div>
-    </header>
+    </>
   );
 }

@@ -1,4 +1,3 @@
-import { AlertTriangle, TrendingDown, TrendingUp } from 'lucide-react';
 import { formatInrCompact } from '../lib/buildStory.ts';
 import type { StorySummary, StoryYear } from '../lib/types.ts';
 
@@ -13,85 +12,65 @@ export function FinancialHighlights({ summary, years }: FinancialHighlightsProps
   const lossYears = years.filter((y) => y.isLoss).map((y) => y.financialYear);
 
   return (
-    <section aria-labelledby="highlights-heading">
+    <section className="brief-metrics" aria-labelledby="highlights-heading">
       <h2 id="highlights-heading" className="sr-only">
         Key financial highlights
       </h2>
-      <div className="highlights-grid">
-        <article className="kpi-card">
-          <div className="kpi-card__top">
-            <span className="kpi-card__label">Latest reported revenue</span>
-            <span className="kpi-card__icon" aria-hidden="true">
-              <TrendingUp size={15} />
-            </span>
-          </div>
-          <div className="kpi-card__value tabular-nums">
+      <div className="brief-metrics__grid">
+        <article className="brief-metric">
+          <p className="brief-metric__label">Latest reported revenue</p>
+          <p className="brief-metric__value tabular-nums">
             {summary.latestRevenueInr !== null ? formatInrCompact(summary.latestRevenueInr) : '—'}
-          </div>
-          <div className="kpi-card__meta">
+          </p>
+          <p className="brief-metric__meta">
             {latestYear ? (
               <>
-                <span className="kpi-meta-strong">FY {latestYear.financialYear}</span>
-                <span className="badge badge--neutral">Reported</span>
+                <span>FY {latestYear.financialYear} · Reported</span>
                 {latestYear.filingIds[0] && (
-                  <span className="kpi-filing-id">ID: {latestYear.filingIds[0]}</span>
+                  <span className="filing-ref">{latestYear.filingIds[0]}</span>
                 )}
               </>
             ) : (
               <span>No accounts reported</span>
             )}
-          </div>
+          </p>
         </article>
 
-        <article className="kpi-card">
-          <div className="kpi-card__top">
-            <span className="kpi-card__label">
-              Latest reported {latestProfitIsLoss ? 'loss' : 'profit'}
-            </span>
-            <span
-              className={`kpi-card__icon ${latestProfitIsLoss ? 'kpi-card__icon--loss' : ''}`}
-              aria-hidden="true"
-            >
-              {latestProfitIsLoss ? <TrendingDown size={15} /> : <TrendingUp size={15} />}
-            </span>
-          </div>
-          <div
-            className={`kpi-card__value tabular-nums ${latestProfitIsLoss ? 'kpi-card__value--loss' : ''}`}
+        <article className="brief-metric">
+          <p className="brief-metric__label">
+            Latest reported {latestProfitIsLoss ? 'loss' : 'profit'}
+          </p>
+          <p
+            className={`brief-metric__value tabular-nums ${latestProfitIsLoss ? 'brief-metric__value--loss' : ''}`}
           >
             {summary.latestProfitInr !== null ? formatInrCompact(summary.latestProfitInr) : '—'}
-          </div>
-          <div className="kpi-card__meta">
+          </p>
+          <p className="brief-metric__meta">
             {latestYear ? (
               <>
-                <span className="kpi-meta-strong">FY {latestYear.financialYear}</span>
-                <span className={latestProfitIsLoss ? 'badge badge--loss' : 'badge badge--neutral'}>
-                  {latestProfitIsLoss ? 'Loss · Reported' : 'Reported'}
+                <span>
+                  FY {latestYear.financialYear} · {latestProfitIsLoss ? 'Loss' : 'Profit'} · Reported
                 </span>
+                {latestYear.filingIds[0] && (
+                  <span className="filing-ref">{latestYear.filingIds[0]}</span>
+                )}
               </>
             ) : (
               <span>No accounts reported</span>
             )}
-          </div>
+          </p>
         </article>
 
-        <article className="kpi-card">
-          <div className="kpi-card__top">
-            <span className="kpi-card__label">Loss-making years</span>
-            <span
-              className={`kpi-card__icon ${summary.lossYearsCount > 0 ? 'kpi-card__icon--warn' : ''}`}
-              aria-hidden="true"
-            >
-              <AlertTriangle size={15} />
-            </span>
-          </div>
-          <div className="kpi-card__value tabular-nums">{summary.lossYearsCount}</div>
-          <div className="kpi-card__meta">
+        <article className="brief-metric">
+          <p className="brief-metric__label">Loss-making years</p>
+          <p className="brief-metric__value tabular-nums">{summary.lossYearsCount}</p>
+          <p className="brief-metric__meta">
             {lossYears.length > 0 ? (
               <span>{lossYears.map((fy) => `FY ${fy}`).join(', ')}</span>
             ) : (
               <span>None in reported accounts</span>
             )}
-          </div>
+          </p>
         </article>
       </div>
     </section>

@@ -11,55 +11,60 @@ export function CompanyOverview({ story }: CompanyOverviewProps) {
     .find((y) => y.shareholders !== null);
 
   return (
-    <section className="section-card" aria-labelledby="overview-heading">
-      <div className="section-header">
-        <h2 id="overview-heading" className="section-title">
-          Company overview
-        </h2>
-        <p className="section-subtitle">
-          Snapshot derived strictly from the official-style filing records provided.
-        </p>
-      </div>
-      <dl className="overview-grid">
-        <div className="overview-item">
-          <dt className="overview-item__label">Incorporated</dt>
-          <dd className="overview-item__value">
-            {incorporationEvent ? incorporationEvent.filed : 'Not in dataset'}
+    <section className="brief-meta-rail" aria-labelledby="overview-heading">
+      <h2 id="overview-heading" className="sr-only">
+        Company filing metadata
+      </h2>
+      <dl className="brief-meta-rail__grid">
+        <div className="brief-meta-item">
+          <dt className="brief-meta-item__label">Incorporated</dt>
+          <dd className="brief-meta-item__value tabular-nums">
+            <span>{incorporationEvent ? incorporationEvent.filed : 'Not in dataset'}</span>
+            {incorporationEvent && (
+              <span className="filing-ref">{incorporationEvent.filingId}</span>
+            )}
           </dd>
-          {incorporationEvent && (
-            <span className="overview-item__hint">Filing ID: {incorporationEvent.filingId}</span>
-          )}
         </div>
-        <div className="overview-item">
-          <dt className="overview-item__label">Accounts covered</dt>
-          <dd className="overview-item__value">
-            {story.summary.firstYear && story.summary.latestYear
-              ? `FY ${story.summary.firstYear} – FY ${story.summary.latestYear}`
-              : 'No accounts filings'}
+
+        <div className="brief-meta-item">
+          <dt className="brief-meta-item__label">Accounts covered</dt>
+          <dd className="brief-meta-item__value tabular-nums">
+            <span>
+              {story.summary.firstYear && story.summary.latestYear
+                ? `FY ${story.summary.firstYear} – ${story.summary.latestYear}`
+                : 'No accounts'}
+            </span>
           </dd>
-          <span className="overview-item__hint">
+          <span className="brief-meta-item__sub">
             {story.summary.missingYearsCount === 0
-              ? 'No gaps between reported years'
-              : `${story.summary.missingYearsCount} missing year(s) in range`}
+              ? 'No gaps in range'
+              : `${story.summary.missingYearsCount} missing year(s)`}
           </span>
         </div>
-        <div className="overview-item">
-          <dt className="overview-item__label">Records reviewed</dt>
-          <dd className="overview-item__value tabular-nums">
-            {story.summary.totalFilingsRead} filings read
+
+        <div className="brief-meta-item">
+          <dt className="brief-meta-item__label">Filings reviewed</dt>
+          <dd className="brief-meta-item__value tabular-nums">
+            <span>{story.summary.totalFilingsRead} records</span>
           </dd>
-          <span className="overview-item__hint">
-            {story.summary.issuesCount} data note(s) · {story.summary.needsReviewCount} need review
+          <span className="brief-meta-item__sub">
+            {story.summary.issuesCount} note(s) · {story.summary.needsReviewCount} need review
           </span>
         </div>
-        <div className="overview-item">
-          <dt className="overview-item__label">Latest reported shareholders</dt>
-          <dd className="overview-item__value tabular-nums">
-            {latestWithShareholders ? latestWithShareholders.shareholders : 'Not reported'}
+
+        <div className="brief-meta-item">
+          <dt className="brief-meta-item__label">Shareholders</dt>
+          <dd className="brief-meta-item__value tabular-nums">
+            <span>
+              {latestWithShareholders ? latestWithShareholders.shareholders : 'Not reported'}
+            </span>
+            {latestWithShareholders?.shareholdersFilingId && (
+              <span className="filing-ref">{latestWithShareholders.shareholdersFilingId}</span>
+            )}
           </dd>
           {latestWithShareholders && (
-            <span className="overview-item__hint">
-              FY {latestWithShareholders.financialYear} ({latestWithShareholders.shareholdersFilingId})
+            <span className="brief-meta-item__sub">
+              FY {latestWithShareholders.financialYear} return
             </span>
           )}
         </div>

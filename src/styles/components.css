@@ -1227,3 +1227,354 @@ section[id] {
   border-color: var(--color-accent);
   background: var(--color-accent-soft);
 }
+
+/* ── Phase R1 — Warm Editorial Foundation Shell ── */
+
+.site-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(249, 248, 245, 0.94);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.site-topbar__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 52px;
+}
+
+.topbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap-min);
+  font-family: var(--font-serif);
+  font-size: var(--text-base);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.topbar-brand svg {
+  color: var(--color-accent);
+}
+
+.topbar-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+}
+
+.topbar-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.topbar-nav__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 120ms ease, background-color 120ms ease;
+}
+
+.topbar-nav__link:hover {
+  color: var(--color-accent);
+  background: var(--color-surface-subtle);
+}
+
+.topbar-source {
+  display: none;
+  flex-shrink: 0;
+}
+
+@media (min-width: 768px) {
+  .topbar-source {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+.topbar-source__text {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Editorial non-sticky company title band */
+.editorial-title-band {
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+  padding-block: var(--space-6) var(--space-5);
+}
+
+.editorial-title-band__inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.editorial-title-band__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.editorial-source-mobile {
+  display: inline-flex;
+}
+
+@media (min-width: 768px) {
+  .editorial-source-mobile {
+    display: none;
+  }
+}
+
+.editorial-eyebrow {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.editorial-company-title {
+  font-family: var(--font-serif);
+  font-size: var(--text-hero);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+/* Selective serif on major section titles */
+.section-title {
+  font-family: var(--font-serif);
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+/* Consistent scroll offset for slim sticky topbar */
+section[id] {
+  scroll-margin-top: 72px;
+}
+
+/* Shared button & badge refinements */
+.btn {
+  border-radius: var(--radius-sm);
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.badge {
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* ── Phase R2 — Executive Brief Redesign ── */
+
+.page-main {
+  gap: var(--space-6);
+}
+
+.brief-eyebrow {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  margin-bottom: var(--space-2);
+}
+
+/* Editorial Verdict (open paper, left spruce hairline, serif statement) */
+.brief-verdict {
+  padding: var(--space-1) 0 var(--space-1) var(--space-5);
+  border-left: 3px solid var(--color-accent);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.brief-verdict__headline {
+  font-family: var(--font-serif);
+  font-size: clamp(1.2rem, 2.2vw, 1.55rem);
+  font-weight: 500;
+  line-height: 1.42;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+  max-width: 68ch;
+}
+
+.brief-verdict__note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-warn-bg);
+  border: 1px solid var(--color-warn-border);
+  color: var(--color-warn);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  max-width: 68ch;
+}
+
+.brief-verdict__note svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+/* Financial Report Metric Strip (hairline rules, no nested cards) */
+.brief-metrics {
+  border-top: 1px solid var(--color-border-strong);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.brief-metrics__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 640px) {
+  .brief-metrics__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.brief-metric {
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.brief-metric + .brief-metric {
+  border-top: 1px solid var(--color-border);
+}
+
+@media (min-width: 640px) {
+  .brief-metric + .brief-metric {
+    border-top: none;
+    border-left: 1px solid var(--color-border);
+  }
+}
+
+.brief-metric__label {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+}
+
+.brief-metric__value {
+  font-size: clamp(1.625rem, 2.8vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  color: var(--color-text);
+}
+
+.brief-metric__value--loss {
+  color: var(--color-loss);
+}
+
+.brief-metric__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+/* Compact Horizontal Metadata Rail */
+.brief-meta-rail {
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  padding-block: var(--space-4);
+}
+
+.brief-meta-rail__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-5);
+}
+
+@media (min-width: 768px) {
+  .brief-meta-rail__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+  }
+}
+
+.brief-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .brief-meta-item {
+    padding-inline: var(--space-5);
+  }
+
+  .brief-meta-item:first-child {
+    padding-left: 0;
+  }
+
+  .brief-meta-item:last-child {
+    padding-right: 0;
+  }
+
+  .brief-meta-item + .brief-meta-item {
+    border-left: 1px solid var(--color-border);
+  }
+}
+
+.brief-meta-item__label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+}
+
+.brief-meta-item__value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.brief-meta-item__sub {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
