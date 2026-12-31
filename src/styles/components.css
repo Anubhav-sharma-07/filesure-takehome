@@ -1578,3 +1578,248 @@ section[id] {
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
 }
+
+/* ── Phase R3 — Editorial Financial Charts ── */
+
+.ed-chapter {
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.ed-chapter__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.ed-charts-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-5);
+}
+
+@media (min-width: 768px) {
+  .ed-charts-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ed-chart-frame {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.ed-chart-frame__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ed-chart-frame__title {
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.ed-chart-frame__unit {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.ed-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.ed-swatch--teal {
+  background: #0d5669;
+}
+
+.ed-swatch--brick {
+  background: #992b2b;
+}
+
+.ed-swatch--amber {
+  background: #b45309;
+  border: 1px dashed #8c4607;
+}
+
+.ed-swatch--gap {
+  background: #f3f1ec;
+  border: 1px dashed #cbc6ba;
+}
+
+/* Editorial Tooltip */
+.ed-tooltip {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-xs);
+  color: var(--color-text);
+  max-width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ed-tooltip__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ed-tooltip__title {
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.ed-tooltip__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ed-tooltip__key {
+  color: var(--color-text-secondary);
+}
+
+.ed-tooltip__val {
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.ed-tooltip__mono {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+}
+
+.ed-tooltip__meta {
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+}
+
+.ed-tooltip__warn {
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px solid var(--color-warn-border);
+  color: var(--color-warn);
+  line-height: 1.4;
+}
+
+/* Inline Chart Annotations */
+.ed-chart-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ed-chart-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.ed-chart-note svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.ed-chart-note--neutral {
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.ed-chart-note--warn {
+  background: var(--color-warn-bg);
+  border: 1px solid var(--color-warn-border);
+  color: var(--color-warn);
+}
+
+/* Editorial Accessible Data Table */
+.ed-table-disclosure {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-1);
+}
+
+.ed-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-xs);
+  min-width: 580px;
+}
+
+.ed-data-table th,
+.ed-data-table td {
+  text-align: left;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.ed-data-table thead th {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+  background: var(--color-surface-subtle);
+  border-top: 1px solid var(--color-border-strong);
+  border-bottom: 1px solid var(--color-border-strong);
+}
+
+.ed-data-table tbody th {
+  font-weight: 600;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.ed-data-table .col-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ed-row--missing {
+  background: var(--color-surface-subtle);
+  color: var(--color-text-muted);
+}
+
+.ed-row--suspect {
+  background: var(--color-warn-bg);
+}
+
+.ed-cell--loss {
+  color: var(--color-loss);
+  font-weight: 600;
+}
