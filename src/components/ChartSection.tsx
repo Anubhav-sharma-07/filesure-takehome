@@ -11,7 +11,12 @@ import {
   YAxis,
 } from 'recharts';
 import { AlertTriangle, ChevronDown, MinusCircle } from 'lucide-react';
-import { buildChartData, formatAxisCrores, formatAxisLakhs } from '../lib/chartData.ts';
+import {
+  buildChartData,
+  computeNiceAxisTicks,
+  formatAxisCrores,
+  formatAxisLakhs,
+} from '../lib/chartData.ts';
 import type { ChartPoint } from '../lib/chartData.ts';
 import { formatInrCompact } from '../lib/buildStory.ts';
 import type { StoryYear } from '../lib/types.ts';
@@ -24,6 +29,13 @@ interface CustomTooltipProps {
   active?: boolean;
   payload?: Array<{ payload: ChartPoint }>;
   metric: 'revenue' | 'profit';
+}
+
+function formatTooltipYoY(label: string): string {
+  if (/^(up |down |flat )/.test(label)) {
+    return `vs prior year: ${label}`;
+  }
+  return label;
 }
 
 function ChartTooltip({ active, payload, metric }: CustomTooltipProps) {
@@ -63,7 +75,9 @@ function ChartTooltip({ active, payload, metric }: CustomTooltipProps) {
           )}
           {(metric === 'revenue' ? point.yoyRevenueLabel : point.yoyProfitLabel) && (
             <div className="ed-tooltip__meta">
-              {metric === 'revenue' ? point.yoyRevenueLabel : point.yoyProfitLabel}
+              {formatTooltipYoY(
+                (metric === 'revenue' ? point.yoyRevenueLabel : point.yoyProfitLabel)!,
+              )}
             </div>
           )}
         </>
@@ -93,6 +107,11 @@ export function ChartSection({ years }: ChartSectionProps) {
   const missingPoints = data.filter((d) => d.isMissing);
   const suspectPoints = data.filter((d) => d.isSuspectUnit);
   const dense = data.length > 12;
+  const profitTicks = computeNiceAxisTicks(data.map((d) => d.profitLakhs));
+  const profitDomain: [number, number] = [
+    profitTicks[0] ?? 0,
+    profitTicks[profitTicks.length - 1] ?? 0,
+  ];
 
   return (
     <section id="charts" className="ed-chapter" aria-labelledby="charts-heading">
@@ -137,6 +156,24 @@ export function ChartSection({ years }: ChartSectionProps) {
                           value: 'No filing',
                           position: 'insideTop',
                           fill: '#5d666c',
+                          fontSize: 10,
+                        }}
+                      />
+                    ))}
+                    {suspectPoints.map((sp) => (
+                      <ReferenceArea
+                        key={`susp-rev-${sp.financialYear}`}
+                        x1={sp.shortLabel}
+                        x2={sp.shortLabel}
+                        isFront={false}
+                        fill="#fdf6e9"
+                        fillOpacity={0.65}
+                        stroke="#e5b96b"
+                        strokeDasharray="3 3"
+                        label={{
+                          value: 'Unit?',
+                          position: 'insideTop',
+                          fill: '#8c4607',
                           fontSize: 10,
                         }}
                       />
@@ -190,7 +227,7 @@ export function ChartSection({ years }: ChartSectionProps) {
                 {suspectPoints.length > 0 && (
                   <span className="legend-item">
                     <span className="legend-swatch ed-swatch--amber" />
-                    Suspected unit issue
+                    Unit anomaly — review required
                   </span>
                 )}
                 {missingPoints.length > 0 && (
@@ -235,6 +272,24 @@ export function ChartSection({ years }: ChartSectionProps) {
                         }}
                       />
                     ))}
+                    {suspectPoints.map((sp) => (
+                      <ReferenceArea
+                        key={`susp-prof-${sp.financialYear}`}
+                        x1={sp.shortLabel}
+                        x2={sp.shortLabel}
+                        isFront={false}
+                        fill="#fdf6e9"
+                        fillOpacity={0.65}
+                        stroke="#e5b96b"
+                        strokeDasharray="3 3"
+                        label={{
+                          value: 'Unit?',
+                          position: 'insideTop',
+                          fill: '#8c4607',
+                          fontSize: 10,
+                        }}
+                      />
+                    ))}
                     <XAxis
                       dataKey="shortLabel"
                       tick={{ fontSize: 11, fill: '#4a5358', fontFamily: 'Inter, sans-serif' }}
@@ -245,6 +300,8 @@ export function ChartSection({ years }: ChartSectionProps) {
                       textAnchor={dense ? 'end' : 'middle'}
                     />
                     <YAxis
+                      ticks={profitTicks}
+                      domain={profitDomain}
                       tickFormatter={formatAxisLakhs}
                       tick={{ fontSize: 11, fill: '#5d666c', fontFamily: 'Inter, sans-serif' }}
                       tickLine={false}
@@ -294,7 +351,7 @@ export function ChartSection({ years }: ChartSectionProps) {
                 {suspectPoints.length > 0 && (
                   <span className="legend-item">
                     <span className="legend-swatch ed-swatch--amber" />
-                    Suspected unit issue
+                    Unit anomaly — review required
                   </span>
                 )}
               </div>

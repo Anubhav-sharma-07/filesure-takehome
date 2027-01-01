@@ -17,6 +17,10 @@ describe('buildStory.ts', () => {
     expect(story.issues.some((i) => i.code === 'UNIT_INCONSISTENCY')).toBe(true);
     expect(story.summary.verdict).toContain('1 financial year is missing');
     expect(story.summary.verdict).toContain('FY 2023-24 has an unverified suspected unit issue');
+    const fy2425 = story.years.find((y) => y.financialYear === '2024-25')!;
+    expect(fy2425.sentence).toBe(
+      "In FY 2024-25, reported revenue was ₹11.25 Cr with a profit of ₹1.02 Cr. Year-on-year comparison is unavailable because the previous year's reported figures have an unresolved unit issue.",
+    );
     expect(JSON.stringify(sampleData)).toBe(snapshot);
   });
 

@@ -1,7 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import sampleData from '../data/filings.json' with { type: 'json' };
 import { buildStory } from '../lib/buildStory.ts';
-import { buildChartData, formatAxisCrores, formatAxisLakhs } from '../lib/chartData.ts';
+import {
+  buildChartData,
+  computeNiceAxisTicks,
+  formatAxisCrores,
+  formatAxisLakhs,
+} from '../lib/chartData.ts';
 
 describe('chartData.ts', () => {
   it('keeps missing financial years as null gaps (never zero)', () => {
@@ -56,11 +61,16 @@ describe('chartData.ts', () => {
     expect(fy2425.yoyRevenueLabel).not.toContain('12522');
   });
 
-  it('formats axis labels cleanly and handles empty/single-year datasets', () => {
+  it('formats axis labels cleanly (minus before rupee sign) and handles empty/single-year datasets', () => {
     expect(formatAxisCrores(0)).toBe('₹0');
     expect(formatAxisCrores(6.38)).toBe('₹6.4 Cr');
+    expect(formatAxisCrores(0.0891)).toBe('₹0.09 Cr');
     expect(formatAxisLakhs(0)).toBe('₹0');
-    expect(formatAxisLakhs(-22.6)).toBe('₹-23L');
+    expect(formatAxisLakhs(-0.2)).toBe('-₹0.2L');
+    expect(formatAxisLakhs(0.2)).toBe('₹0.2L');
+    expect(formatAxisLakhs(-30)).toBe('-₹30L');
+    expect(formatAxisLakhs(-22.6)).toBe('-₹23L');
+    expect(formatAxisLakhs(35)).toBe('₹35L');
 
     expect(buildChartData([])).toEqual([]);
 
@@ -73,5 +83,23 @@ describe('chartData.ts', () => {
     const soloPoints = buildChartData(oneYear.years);
     expect(soloPoints).toHaveLength(1);
     expect(soloPoints[0].shortLabel).toBe('23-24');
+  });
+
+  it('computes clean dynamic axis tick intervals including zero across scales', () => {
+    expect(computeNiceAxisTicks([])).toEqual([0]);
+    expect(computeNiceAxisTicks([null, null])).toEqual([0]);
+    expect(computeNiceAxisTicks([0, 0])).toEqual([0]);
+    // Sample profit/loss range: -22.6L to 102.3L -> clean 25L steps
+    expect(computeNiceAxisTicks([-22.6, 102.3, null])).toEqual([-25, 0, 25, 50, 75, 100, 125]);
+    // Very small dataset
+    const smallTicks = computeNiceAxisTicks([-0.4, 1.1]);
+    expect(smallTicks).toContain(0);
+    expect(smallTicks[0]).toBeLessThanOrEqual(-0.4);
+    expect(smallTicks[smallTicks.length - 1]).toBeGreaterThanOrEqual(1.1);
+    // Large dataset
+    const largeTicks = computeNiceAxisTicks([-400, 2200]);
+    expect(largeTicks).toContain(0);
+    expect(largeTicks[0]).toBeLessThanOrEqual(-400);
+    expect(largeTicks[largeTicks.length - 1]).toBeGreaterThanOrEqual(2200);
   });
 });

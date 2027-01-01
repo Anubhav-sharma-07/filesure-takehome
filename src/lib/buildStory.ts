@@ -204,12 +204,12 @@ function buildYearSentence(y: {
   const revText = formatInrCompact(y.revenueInr ?? 0);
   const profVal = y.profitInr ?? 0;
   const profText = profVal < 0 ? `a loss of ${formatInrCompact(Math.abs(profVal))}` : `a profit of ${formatInrCompact(profVal)}`;
-  const yoyPart =
-    y.yoy && y.yoy.revenuePct !== null
-      ? ` (revenue ${y.yoy.revenueLabel} from the prior year)`
-      : y.yoy && y.status !== 'suspected-unit-error'
-        ? ` (${y.yoy.revenueLabel})`
-        : '';
+  const hasNumericYoY = Boolean(y.yoy && y.yoy.revenuePct !== null);
+  const yoyInline = hasNumericYoY && y.yoy ? ` (revenue ${y.yoy.revenueLabel} from the prior year)` : '';
+  const yoyTrailing =
+    y.yoy && !hasNumericYoY && y.status !== 'suspected-unit-error'
+      ? ` ${y.yoy.revenueLabel.replace('comparison unavailable', 'comparison is unavailable')}`
+      : '';
   const unitNote =
     y.status === 'suspected-unit-error' && y.unitAnomaly?.suggestedUnit
       ? ` Suspected unit issue flagged for review (reported as ${y.unitAnomaly.originalUnit}; unverified alternative suggests ${y.unitAnomaly.suggestedUnit}).`
@@ -218,7 +218,7 @@ function buildYearSentence(y: {
         : '';
   const revNote = y.status === 'revised' ? ' Figures reflect the later revised filing.' : '';
 
-  return `In FY ${y.financialYear}, reported revenue was ${revText}${yoyPart} with ${profText}.${revNote}${unitNote}`;
+  return `In FY ${y.financialYear}, reported revenue was ${revText}${yoyInline} with ${profText}.${revNote}${yoyTrailing}${unitNote}`;
 }
 
 function buildSummary(

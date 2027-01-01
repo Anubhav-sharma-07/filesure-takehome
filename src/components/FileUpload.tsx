@@ -294,8 +294,8 @@ export function FileUpload({ dataSource, onStoryLoaded, onResetSample }: FileUpl
         <div className="up-privacy-note">
           <Lock size={13} aria-hidden="true" />
           <span>
-            Processed locally in your browser using <code>buildStory()</code> and Zod validation.
-            No files are uploaded to a server or stored in a database.
+            Your file is processed locally in your browser. Its contents are not uploaded to a
+            FileSure server or stored in a FileSure database.
           </span>
         </div>
 
