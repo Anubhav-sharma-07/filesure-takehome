@@ -18,6 +18,7 @@ import {
   MAX_UPLOAD_BYTES,
 } from '../lib/inputHandler.ts';
 import type { DataSource } from '../lib/inputHandler.ts';
+import { MAX_FILINGS_COUNT } from '../lib/validate.ts';
 import { pluralize } from '../lib/displayFormat.ts';
 import type { StoryModel, ValidationError } from '../lib/types.ts';
 
@@ -87,7 +88,7 @@ export function FileUpload({ dataSource, onStoryLoaded, onResetSample }: FileUpl
             ? ` ${pluralize(skipped, 'invalid record')} skipped (see Data problems).`
             : '';
         setSuccessMessage(
-          `Read "${file.name}" (${formatFileSize(file.size)}, ${pluralize(result.story.summary.totalFilingsRead, 'record')}).${skippedNote}`,
+          `Loaded "${file.name}" (${formatFileSize(file.size)}, ${pluralize(result.story.summary.totalFilingsRead, 'record')}).${skippedNote}`,
         );
       }
     } catch {
@@ -144,7 +145,7 @@ export function FileUpload({ dataSource, onStoryLoaded, onResetSample }: FileUpl
           ? ` ${pluralize(skipped, 'invalid record')} skipped (see Data problems).`
           : '';
       setSuccessMessage(
-        `Read pasted JSON (${pluralize(result.story.summary.totalFilingsRead, 'record')}).${skippedNote}`,
+        `Loaded pasted JSON (${pluralize(result.story.summary.totalFilingsRead, 'record')}).${skippedNote}`,
       );
     }
 
@@ -152,6 +153,7 @@ export function FileUpload({ dataSource, onStoryLoaded, onResetSample }: FileUpl
   };
 
   const handleLoadExample = () => {
+    setActiveTab('paste');
     setPastedText(FORMAT_EXAMPLE_JSON);
     setError(null);
     setSuccessMessage(null);
@@ -168,178 +170,237 @@ export function FileUpload({ dataSource, onStoryLoaded, onResetSample }: FileUpl
   };
 
   const canReset = dataSource.kind !== 'sample' || Boolean(selectedFile || pastedText || error);
+  const activeDatasetLabel =
+    dataSource.kind === 'sample'
+      ? 'Illustrative sample dataset'
+      : dataSource.kind === 'file'
+        ? `${dataSource.name} (${formatFileSize(dataSource.size)})`
+        : 'Pasted JSON text';
 
   return (
     <section id="load-filings" className="ed-chapter" aria-labelledby="upload-heading">
       <div className="ed-chapter__header">
-        <span className="brief-eyebrow">04 / Try another company file</span>
+        <span className="brief-eyebrow">04 / Data workspace</span>
         <h2 id="upload-heading" className="section-title">
           Try another company file
         </h2>
         <p className="section-subtitle">
-          Upload a JSON file or paste filing records to see the same plain-English summary and
-          data checks for another company.
+          Upload a JSON file or paste filing records to generate the same executive summary,
+          charts, chronology, and audit ledger for another company.
         </p>
       </div>
 
-      <div className="up-workspace">
-        <div className="up-tabs" role="tablist" aria-label="Input method">
-          <button
-            type="button"
-            role="tab"
-            id="tab-upload"
-            aria-selected={activeTab === 'upload'}
-            aria-controls="panel-upload"
-            className={`up-tab ${activeTab === 'upload' ? 'up-tab--active' : ''}`}
-            onClick={() => setActiveTab('upload')}
-          >
-            Upload .json file
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id="tab-paste"
-            aria-selected={activeTab === 'paste'}
-            aria-controls="panel-paste"
-            className={`up-tab ${activeTab === 'paste' ? 'up-tab--active' : ''}`}
-            onClick={() => setActiveTab('paste')}
-          >
-            Paste JSON
-          </button>
-        </div>
-
-        {activeTab === 'upload' ? (
-          <div
-            id="panel-upload"
-            role="tabpanel"
-            aria-labelledby="tab-upload"
-            className={`up-dropzone ${isDragging ? 'up-dropzone--active' : ''}`}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-          >
-            <FileJson size={24} className="up-dropzone__icon" aria-hidden="true" />
-            <div className="up-dropzone__copy">
-              <p className="up-dropzone__title">
-                {isDragging
-                  ? 'Drop your JSON file here'
-                  : isProcessing
-                    ? 'Reading your file…'
-                    : 'Drag and drop a .json file here'}
-              </p>
-              <p className="up-dropzone__meta">
-                JSON format · Up to 2 MB · If a file fails, the current report stays on screen
-              </p>
-            </div>
-
-            <div className="up-actions">
-              <div className="file-picker-wrap">
-                <input
-                  ref={fileInputRef}
-                  id="filings-file-input"
-                  type="file"
-                  accept=".json,application/json"
-                  onChange={handleFileChange}
-                  className="sr-only file-picker-input"
-                />
-                <label htmlFor="filings-file-input" className="btn btn--primary file-picker-label">
-                  <Upload size={15} aria-hidden="true" />
-                  {isProcessing ? 'Reading…' : 'Choose JSON file'}
-                </label>
-              </div>
-              <button type="button" className="btn" onClick={handleReset} disabled={!canReset}>
-                <RotateCcw size={15} aria-hidden="true" />
-                Reset to sample
-              </button>
-            </div>
-
-            {selectedFile && (
-              <p className="up-file-chip tabular-nums">
-                Selected: <strong>{selectedFile.name}</strong> ({formatFileSize(selectedFile.size)})
-              </p>
-            )}
+      <div className="up-grid">
+        {/* Column A — Upload and analysis */}
+        <div className="up-main">
+          <div className="up-tabs" role="tablist" aria-label="Input method">
+            <button
+              type="button"
+              role="tab"
+              id="tab-upload"
+              aria-selected={activeTab === 'upload'}
+              aria-controls="panel-upload"
+              className={`up-tab ${activeTab === 'upload' ? 'up-tab--active' : ''}`}
+              onClick={() => setActiveTab('upload')}
+            >
+              Upload .json file
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-paste"
+              aria-selected={activeTab === 'paste'}
+              aria-controls="panel-paste"
+              className={`up-tab ${activeTab === 'paste' ? 'up-tab--active' : ''}`}
+              onClick={() => setActiveTab('paste')}
+            >
+              Paste JSON
+            </button>
           </div>
-        ) : (
-          <form
-            id="panel-paste"
-            role="tabpanel"
-            aria-labelledby="tab-paste"
-            className="up-paste-panel"
-            onSubmit={handlePasteSubmit}
-            noValidate
-          >
-            <label htmlFor="filings-json-textarea" className="up-label">
-              Company filing records (JSON)
-            </label>
-            <textarea
-              id="filings-json-textarea"
-              className="json-textarea"
-              rows={8}
-              placeholder='{ "company": "Example Pvt Ltd", "filings": [ ... ] }'
-              value={pastedText}
-              onChange={(e) => setPastedText(e.target.value)}
-              spellCheck={false}
-            />
-            <div className="up-actions">
-              <button type="submit" className="btn btn--primary" disabled={isProcessing}>
-                {isProcessing ? 'Reading…' : 'Analyze JSON'}
-              </button>
-              <button type="button" className="btn" onClick={handleLoadExample}>
-                Load example format
-              </button>
-              <button type="button" className="btn" onClick={handleReset} disabled={!canReset}>
-                <RotateCcw size={15} aria-hidden="true" />
-                Reset to sample
-              </button>
-            </div>
-          </form>
-        )}
 
-        <div className="up-privacy-note">
-          <Lock size={13} aria-hidden="true" />
-          <span>
-            Your file is processed locally in your browser. Its contents are not uploaded to a
-            FileSure server or stored in a FileSure database.
-          </span>
-        </div>
+          {activeTab === 'upload' ? (
+            <div
+              id="panel-upload"
+              role="tabpanel"
+              aria-labelledby="tab-upload"
+              className={`up-dropzone ${isDragging ? 'up-dropzone--active' : ''}`}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+            >
+              <FileJson size={24} className="up-dropzone__icon" aria-hidden="true" />
+              <div className="up-dropzone__copy">
+                <p className="up-dropzone__title">
+                  {isDragging
+                    ? 'Drop your JSON file here'
+                    : isProcessing
+                      ? 'Reading your file…'
+                      : 'Drag and drop a .json file here'}
+                </p>
+                <p className="up-dropzone__meta">
+                  Or browse from your device · up to 2 MB and 5,000 records
+                </p>
+              </div>
 
-        {error && (
-          <div className="feedback-banner feedback-banner--error" role="alert">
-            <AlertTriangle size={17} aria-hidden="true" />
-            <div>
-              <strong>Could not read file:</strong> {error.message}
-              {error.filingId && (
-                <>
-                  {' '}
-                  <span className="filing-ref">{error.filingId}</span>
-                </>
+              <div className="up-actions">
+                <div className="file-picker-wrap">
+                  <input
+                    ref={fileInputRef}
+                    id="filings-file-input"
+                    type="file"
+                    accept=".json,application/json"
+                    onChange={handleFileChange}
+                    className="sr-only file-picker-input"
+                  />
+                  <label htmlFor="filings-file-input" className="btn btn--primary file-picker-label">
+                    <Upload size={15} aria-hidden="true" />
+                    {isProcessing ? 'Reading…' : 'Choose JSON file'}
+                  </label>
+                </div>
+                <button type="button" className="btn" onClick={handleLoadExample}>
+                  Load example
+                </button>
+                <button type="button" className="btn" onClick={handleReset} disabled={!canReset}>
+                  <RotateCcw size={15} aria-hidden="true" />
+                  Reset to sample
+                </button>
+              </div>
+
+              {selectedFile && (
+                <p className="up-file-chip tabular-nums">
+                  Selected: <strong>{selectedFile.name}</strong> ({formatFileSize(selectedFile.size)})
+                </p>
               )}
-              <div className="feedback-banner__hint">How to fix: {error.hint}</div>
-              <div className="feedback-banner__hint">
-                The previous valid report stays on screen above.
+            </div>
+          ) : (
+            <form
+              id="panel-paste"
+              role="tabpanel"
+              aria-labelledby="tab-paste"
+              className="up-paste-panel"
+              onSubmit={handlePasteSubmit}
+              noValidate
+            >
+              <label htmlFor="filings-json-textarea" className="up-label">
+                Company filing records (JSON)
+              </label>
+              <textarea
+                id="filings-json-textarea"
+                className="json-textarea"
+                rows={8}
+                placeholder='{ "company": "Example Pvt Ltd", "filings": [ ... ] }'
+                value={pastedText}
+                onChange={(e) => setPastedText(e.target.value)}
+                spellCheck={false}
+              />
+              <div className="up-actions">
+                <button type="submit" className="btn btn--primary" disabled={isProcessing}>
+                  {isProcessing ? 'Reading…' : 'Analyze JSON'}
+                </button>
+                <button type="button" className="btn" onClick={handleLoadExample}>
+                  Load example
+                </button>
+                <button type="button" className="btn" onClick={handleReset} disabled={!canReset}>
+                  <RotateCcw size={15} aria-hidden="true" />
+                  Reset to sample
+                </button>
+              </div>
+            </form>
+          )}
+
+          {error && (
+            <div className="feedback-banner feedback-banner--error" role="alert">
+              <AlertTriangle size={17} aria-hidden="true" />
+              <div>
+                <strong>Could not read input:</strong> {error.message}
+                {error.filingId && (
+                  <>
+                    {' '}
+                    <span className="filing-ref">{error.filingId}</span>
+                  </>
+                )}
+                <div className="feedback-banner__hint">How to fix: {error.hint}</div>
+                <div className="feedback-banner__hint">
+                  The previous valid report stays on screen above.
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {successMessage && (
-          <div className="feedback-banner feedback-banner--success" role="status">
-            <CheckCircle2 size={17} aria-hidden="true" />
-            <div>
-              <strong>Updated:</strong> {successMessage}
+          {successMessage && (
+            <div className="feedback-banner feedback-banner--success" role="status">
+              <CheckCircle2 size={17} aria-hidden="true" />
+              <div>
+                <strong>Report updated:</strong> {successMessage}
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        <details className="tl-disclosure up-format-disclosure">
-          <summary className="tl-disclosure__summary">
-            <span>View expected file format</span>
-            <ChevronDown size={15} aria-hidden="true" />
-          </summary>
-          <div className="tl-disclosure__body">
-            <pre className="code-preview">{FORMAT_EXAMPLE_JSON}</pre>
+          <details className="tl-disclosure up-format-disclosure">
+            <summary className="tl-disclosure__summary">
+              <span>View expected JSON format</span>
+              <ChevronDown size={15} aria-hidden="true" />
+            </summary>
+            <div className="tl-disclosure__body">
+              <pre className="code-preview">{FORMAT_EXAMPLE_JSON}</pre>
+            </div>
+          </details>
+        </div>
+
+        {/* Column B — Guidance and transparency */}
+        <aside className="up-guide" aria-label="Upload limits and privacy">
+          <div className="up-guide__block">
+            <p className="up-guide__heading">Currently showing</p>
+            <p className="up-guide__active tabular-nums">{activeDatasetLabel}</p>
           </div>
-        </details>
+
+          <div className="up-guide__block">
+            <p className="up-guide__heading">Format &amp; limits</p>
+            <dl className="up-specs">
+              <div>
+                <dt>Format</dt>
+                <dd>.json file or pasted JSON</dd>
+              </div>
+              <div>
+                <dt>Max size</dt>
+                <dd className="tabular-nums">{formatFileSize(MAX_UPLOAD_BYTES)}</dd>
+              </div>
+              <div>
+                <dt>Max records</dt>
+                <dd className="tabular-nums">{MAX_FILINGS_COUNT.toLocaleString('en-IN')} filings</dd>
+              </div>
+              <div>
+                <dt>Required keys</dt>
+                <dd>
+                  <code>company</code> + <code>filings</code> array
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="up-guide__block">
+            <p className="up-guide__heading">What happens next</p>
+            <ul className="up-steps">
+              <li>
+                Valid filings immediately update the executive summary, both charts, chronology,
+                and audit ledger above.
+              </li>
+              <li>
+                If a file is unreadable, oversized, or malformed, the current valid report remains
+                on screen with a plain-English error.
+              </li>
+            </ul>
+          </div>
+
+          <div className="up-privacy-box">
+            <Lock size={14} aria-hidden="true" />
+            <p>
+              <strong>Local processing:</strong> Files and pasted text are read in browser memory
+              for this session only. This app makes no upload request to a FileSure server and
+              does not save your records to browser storage; refreshing restores the sample file.
+            </p>
+          </div>
+        </aside>
       </div>
     </section>
   );

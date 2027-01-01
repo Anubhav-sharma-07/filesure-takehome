@@ -1,11 +1,13 @@
+import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Archive,
+  ArrowUpRight,
   CheckCircle2,
   ChevronDown,
-  Info,
-  ShieldAlert,
+  ShieldCheck,
 } from 'lucide-react';
+import { formatInrCompact } from '../lib/buildStory.ts';
 import { formatDisplayDate, formatIsoDatesInText, pluralize } from '../lib/displayFormat.ts';
 import type { DuplicateConflictAudit, StoryIssue, StoryYear } from '../lib/types.ts';
 
@@ -15,35 +17,68 @@ interface DataQualityProps {
   years: StoryYear[];
 }
 
-function severityMeta(severity: StoryIssue['severity']) {
-  switch (severity) {
-    case 'error':
-      return { className: 'badge badge--error', label: 'Skipped record', Icon: ShieldAlert };
-    case 'warning':
-      return { className: 'badge badge--warn', label: 'Review required', Icon: AlertTriangle };
-    default:
-      return { className: 'badge badge--accent', label: 'Informational', Icon: Info };
+type AuditFilter = 'all' | 'review' | 'auto' | 'preserved';
+
+const ISSUE_CATEGORY_LABEL: Record<StoryIssue['code'], string> = {
+  VALIDATION_ERROR: 'Skipped record',
+  DUPLICATE_IDENTICAL: 'Duplicate copy',
+  DUPLICATE_CONFLICT: 'Conflicting copy',
+  UNKNOWN_FORM: 'Unrecognised form',
+  REVISED_ACCOUNTS: 'Revised filing',
+  AMBIGUOUS_REVISION: 'Same-date revision',
+  MISSING_YEAR: 'Missing data',
+  UNIT_INCONSISTENCY: 'Unit review',
+  LOAN_CHRONOLOGY: 'Date sequence',
+};
+
+function findYearForIssue(issue: StoryIssue, years: StoryYear[]): StoryYear | null {
+  // 1. Exact unit-anomaly match
+  if (issue.code === 'UNIT_INCONSISTENCY') {
+    const byAnomaly = years.find(
+      (y) =>
+        y.unitAnomaly &&
+        (issue.filingIds.includes(y.unitAnomaly.filingId) ||
+          issue.title.includes(y.financialYear)),
+    );
+    if (byAnomaly) return byAnomaly;
   }
+
+  // 2. Subject financial year named directly in the title
+  const byTitle = years.find((y) => issue.title.includes(y.financialYear));
+  if (byTitle) return byTitle;
+
+  // 3. Primary filing ID match for account-level issues
+  if (issue.code === 'REVISED_ACCOUNTS' || issue.code === 'AMBIGUOUS_REVISION') {
+    const byFiling = years.find((y) => y.filingIds.some((fid) => issue.filingIds.includes(fid)));
+    if (byFiling) return byFiling;
+  }
+
+  return null;
 }
 
-function LedgerRow({ issue }: { issue: StoryIssue }) {
-  const { className, label, Icon } = severityMeta(issue.severity);
+interface LedgerRowProps {
+  issue: StoryIssue;
+  years: StoryYear[];
+}
+
+function LedgerRow({ issue, years }: LedgerRowProps) {
+  const matchedYear = findYearForIssue(issue, years);
+  const unitAnomaly =
+    issue.code === 'UNIT_INCONSISTENCY' ? (matchedYear?.unitAnomaly ?? null) : null;
   const uncertaintyText = issue.requiresHumanReview
-    ? 'We cannot verify this from the supplied file alone. Check the original filing.'
-    : 'No unresolved issue here. The original filing stays preserved in history.';
+    ? 'Cannot be confirmed from the supplied file alone. Verify against the original filing.'
+    : 'No unresolved issue remains. The original record is preserved in history.';
 
   return (
     <li className={`dq-row dq-row--${issue.severity}`}>
       <div className="dq-row__top">
         <div className="dq-row__heading">
+          <span className="dq-category-tag">{ISSUE_CATEGORY_LABEL[issue.code]}</span>
           <h4 className="dq-row__title">{issue.title}</h4>
-          <span className={className}>
-            <Icon size={12} aria-hidden="true" />
-            {label}
-          </span>
         </div>
+
         {issue.filingIds.length > 0 && (
-          <div className="dq-row__refs">
+          <div className="dq-row__refs" aria-label="Source filing references">
             {issue.filingIds.map((fid) => (
               <span key={fid} className="filing-ref">
                 {fid}
@@ -53,153 +88,332 @@ function LedgerRow({ issue }: { issue: StoryIssue }) {
         )}
       </div>
 
-      <p className="dq-row__summary">{formatIsoDatesInText(issue.whatWeFound)}</p>
+      {/* What we found & What we did — ALWAYS visible by default */}
+      <div className="dq-pair">
+        <div className="dq-pair__col">
+          <p className="dq-field-label">What we found</p>
+          <p className="dq-field-text">{formatIsoDatesInText(issue.whatWeFound)}</p>
+        </div>
+        <div className="dq-pair__col">
+          <p className="dq-field-label">What we did</p>
+          <p className="dq-field-text">{formatIsoDatesInText(issue.whatWeDid)}</p>
+        </div>
+      </div>
+
+      {/* Embedded compact comparison table for suspected unit inconsistency */}
+      {unitAnomaly && (
+        <div className="dq-evidence-box">
+          <table className="unit-compare-table">
+            <caption className="sr-only">
+              Reported versus unverified alternative unit comparison for FY {unitAnomaly.financialYear}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Basis</th>
+                <th scope="col" className="col-num">
+                  Revenue
+                </th>
+                <th scope="col" className="col-num">
+                  Profit
+                </th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">
+                  Reported <span className="unit-compare-sub">({unitAnomaly.originalUnit})</span>
+                </th>
+                <td className="col-num tabular-nums">
+                  {formatInrCompact(unitAnomaly.originalRevenueInr)}
+                </td>
+                <td className="col-num tabular-nums">
+                  {formatInrCompact(unitAnomaly.originalProfitInr)}
+                </td>
+                <td>Used in report</td>
+              </tr>
+              {unitAnomaly.suggestedUnit &&
+                unitAnomaly.inferredRevenueInr !== null &&
+                unitAnomaly.inferredProfitInr !== null && (
+                  <tr className="unit-compare-alt">
+                    <th scope="row">
+                      If {unitAnomaly.suggestedUnit}*{' '}
+                      <span className="unit-compare-sub">(hypothesis)</span>
+                    </th>
+                    <td className="col-num tabular-nums">
+                      {formatInrCompact(unitAnomaly.inferredRevenueInr)}
+                    </td>
+                    <td className="col-num tabular-nums">
+                      {formatInrCompact(unitAnomaly.inferredProfitInr)}
+                    </td>
+                    <td>Unverified — review required</td>
+                  </tr>
+                )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <div className="dq-row__foot">
+        <span
+          className={`dq-foot-status ${issue.requiresHumanReview ? 'dq-foot-status--warn' : 'dq-foot-status--ok'}`}
+        >
+          {issue.requiresHumanReview
+            ? 'Human verification required'
+            : 'Handled automatically · original kept'}
+        </span>
+
+        {matchedYear && (
+          <a href={`#fy-${matchedYear.financialYear}`} className="dq-jump-link">
+            Jump to FY {matchedYear.financialYear.replace('-', '–')}
+            <ArrowUpRight size={13} aria-hidden="true" />
+          </a>
+        )}
+      </div>
 
       <details className="dq-disclosure">
         <summary className="dq-disclosure__summary">
-          <span>What we did &amp; status</span>
-          <ChevronDown size={15} aria-hidden="true" />
+          <span>Uncertainty &amp; review note</span>
+          <ChevronDown size={14} aria-hidden="true" />
         </summary>
-        <dl className="dq-details-grid">
-          <div>
-            <dt>What we did</dt>
-            <dd>{formatIsoDatesInText(issue.whatWeDid)}</dd>
-          </div>
-          <div>
-            <dt>Current status</dt>
-            <dd>
-              {issue.requiresHumanReview
-                ? 'Needs human review (original kept)'
-                : 'Handled automatically (original kept)'}
-            </dd>
-          </div>
-          <div className="dq-details-full">
-            <dt>What remains uncertain</dt>
-            <dd>{uncertaintyText}</dd>
-          </div>
-        </dl>
+        <p className="dq-disclosure__text">{uncertaintyText}</p>
       </details>
     </li>
   );
 }
 
 export function DataQuality({ issues, conflictHistory, years }: DataQualityProps) {
-  const reviewIssues = issues.filter((i) => i.requiresHumanReview);
-  const infoIssues = issues.filter((i) => !i.requiresHumanReview);
-  const supersededRows = years.flatMap((y) =>
-    y.supersededFilings.map((sup) => ({ financialYear: y.financialYear, sup })),
+  const [filter, setFilter] = useState<AuditFilter>('all');
+
+  const reviewIssues = useMemo(() => issues.filter((i) => i.requiresHumanReview), [issues]);
+  const autoIssues = useMemo(() => issues.filter((i) => !i.requiresHumanReview), [issues]);
+  const supersededRows = useMemo(
+    () =>
+      years.flatMap((y) =>
+        y.supersededFilings.map((sup) => ({ financialYear: y.financialYear, sup })),
+      ),
+    [years],
   );
   const preservedCount = conflictHistory.length + supersededRows.length;
+  const totalCount = reviewIssues.length + autoIssues.length + preservedCount;
+
+  const showReview = (filter === 'all' || filter === 'review') && reviewIssues.length > 0;
+  const showAuto = (filter === 'all' || filter === 'auto') && autoIssues.length > 0;
+  const showPreserved = (filter === 'all' || filter === 'preserved') && preservedCount > 0;
 
   return (
     <section id="data-quality" className="ed-chapter" aria-labelledby="quality-heading">
       <div className="ed-chapter__header">
         <span className="brief-eyebrow">03 / Data problems</span>
         <h2 id="quality-heading" className="section-title">
-          Data problems
+          Audit findings &amp; data integrity ledger
         </h2>
         <p className="section-subtitle">
-          Every duplicate, revision, missing year, date mismatch, unrecognised form, and suspected
-          unit error we found — and exactly how we handled it.
+          Every missing year, duplicate copy, revised filing, date inversion, unrecognised form,
+          and suspected unit error — showing what was found and what FileSure did by default.
         </p>
       </div>
 
-      <div className="dq-summary-strip" aria-label="Data problems summary counts">
-        <div className="dq-summary-item">
-          <span className="dq-summary-item__num tabular-nums">{reviewIssues.length}</span>
-          <span className="dq-summary-item__label">Needs review</span>
-        </div>
-        <div className="dq-summary-item">
-          <span className="dq-summary-item__num tabular-nums">{infoIssues.length}</span>
-          <span className="dq-summary-item__label">Handled automatically</span>
-        </div>
-        <div className="dq-summary-item">
-          <span className="dq-summary-item__num tabular-nums">{preservedCount}</span>
-          <span className="dq-summary-item__label">
-            {preservedCount === 1 ? 'Earlier record kept' : 'Earlier records kept'}
-          </span>
-        </div>
-      </div>
-
-      {issues.length === 0 ? (
+      {totalCount === 0 ? (
         <p className="section-subtitle">No data problems were found in these filings.</p>
       ) : (
-        <div className="dq-groups">
-          {reviewIssues.length > 0 && (
-            <div className="dq-group">
-              <h3 className="dq-group__heading">
-                <AlertTriangle size={14} className="quality-group__icon--warn" aria-hidden="true" />
-                Needs review ({reviewIssues.length})
-              </h3>
-              <ul className="dq-ledger">
-                {reviewIssues.map((issue) => (
-                  <LedgerRow key={issue.id} issue={issue} />
-                ))}
-              </ul>
-            </div>
-          )}
+        <div className="dq-layout">
+          {/* Left compact triage rail */}
+          <aside className="dq-rail" aria-label="Filter audit findings">
+            <p className="dq-rail__heading">Filter ledger</p>
+            <div className="dq-rail__list" role="group" aria-label="Finding categories">
+              <button
+                type="button"
+                aria-pressed={filter === 'all'}
+                className={`dq-rail__btn ${filter === 'all' ? 'dq-rail__btn--active' : ''}`}
+                onClick={() => setFilter('all')}
+              >
+                <span className="dq-rail__label">All findings</span>
+                <span className="dq-rail__count tabular-nums">{totalCount}</span>
+              </button>
 
-          {infoIssues.length > 0 && (
-            <div className="dq-group">
-              <h3 className="dq-group__heading">
-                <CheckCircle2 size={14} className="quality-group__icon--accent" aria-hidden="true" />
-                Handled automatically ({infoIssues.length})
-              </h3>
-              <ul className="dq-ledger">
-                {infoIssues.map((issue) => (
-                  <LedgerRow key={issue.id} issue={issue} />
-                ))}
-              </ul>
-            </div>
-          )}
+              <button
+                type="button"
+                aria-pressed={filter === 'review'}
+                className={`dq-rail__btn ${filter === 'review' ? 'dq-rail__btn--active' : ''}`}
+                onClick={() => setFilter('review')}
+              >
+                <span className="dq-rail__label">
+                  <span className="dq-dot dq-dot--warn" aria-hidden="true" />
+                  Needs review
+                </span>
+                <span className="dq-rail__count tabular-nums">{reviewIssues.length}</span>
+              </button>
 
-          {preservedCount > 0 && (
-            <div className="dq-group">
-              <h3 className="dq-group__heading">
-                <Archive size={14} className="quality-group__icon--muted" aria-hidden="true" />
-                Earlier records kept ({preservedCount})
-              </h3>
-              <ul className="dq-ledger">
-                {supersededRows.map(({ financialYear, sup }) => (
-                  <li key={`${financialYear}-${sup.filingId}`} className="dq-row dq-row--preserved">
-                    <div className="dq-row__top">
-                      <div className="dq-row__heading">
-                        <h4 className="dq-row__title">
-                          Earlier accounts for FY {financialYear}
-                        </h4>
-                        <span className="badge badge--neutral">Kept for history</span>
+              <button
+                type="button"
+                aria-pressed={filter === 'auto'}
+                className={`dq-rail__btn ${filter === 'auto' ? 'dq-rail__btn--active' : ''}`}
+                onClick={() => setFilter('auto')}
+              >
+                <span className="dq-rail__label">
+                  <span className="dq-dot dq-dot--ok" aria-hidden="true" />
+                  Handled automatically
+                </span>
+                <span className="dq-rail__count tabular-nums">{autoIssues.length}</span>
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={filter === 'preserved'}
+                className={`dq-rail__btn ${filter === 'preserved' ? 'dq-rail__btn--active' : ''}`}
+                onClick={() => setFilter('preserved')}
+              >
+                <span className="dq-rail__label">
+                  <span className="dq-dot dq-dot--muted" aria-hidden="true" />
+                  Earlier records kept
+                </span>
+                <span className="dq-rail__count tabular-nums">{preservedCount}</span>
+              </button>
+            </div>
+
+            <div className="dq-rail__assurance">
+              <ShieldCheck size={15} aria-hidden="true" />
+              <p>
+                Original reported values are never silently overwritten. Every figure stays traced
+                to its source filing ID.
+              </p>
+            </div>
+          </aside>
+
+          {/* Right forensic audit ledger */}
+          <div className="dq-stream">
+            {showReview && (
+              <div className="dq-group">
+                <h3 className="dq-group__heading">
+                  <AlertTriangle size={14} className="quality-group__icon--warn" aria-hidden="true" />
+                  <span>
+                    Needs review · {pluralize(reviewIssues.length, 'item')} require human
+                    verification
+                  </span>
+                </h3>
+                <ul className="dq-ledger">
+                  {reviewIssues.map((issue) => (
+                    <LedgerRow key={issue.id} issue={issue} years={years} />
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {showAuto && (
+              <div className="dq-group">
+                <h3 className="dq-group__heading">
+                  <CheckCircle2
+                    size={14}
+                    className="quality-group__icon--accent"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    Handled automatically · {pluralize(autoIssues.length, 'item')} (originals kept)
+                  </span>
+                </h3>
+                <ul className="dq-ledger">
+                  {autoIssues.map((issue) => (
+                    <LedgerRow key={issue.id} issue={issue} years={years} />
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {showPreserved && (
+              <div className="dq-group">
+                <h3 className="dq-group__heading">
+                  <Archive size={14} className="quality-group__icon--muted" aria-hidden="true" />
+                  <span>Earlier records kept ({preservedCount})</span>
+                </h3>
+                <ul className="dq-ledger">
+                  {supersededRows.map(({ financialYear, sup }) => (
+                    <li
+                      key={`${financialYear}-${sup.filingId}`}
+                      className="dq-row dq-row--preserved"
+                    >
+                      <div className="dq-row__top">
+                        <div className="dq-row__heading">
+                          <span className="dq-category-tag">Superseded filing</span>
+                          <h4 className="dq-row__title">
+                            Earlier accounts for FY {financialYear.replace('-', '–')}
+                          </h4>
+                        </div>
+                        <span className="filing-ref">{sup.filingId}</span>
                       </div>
-                      <span className="filing-ref">{sup.filingId}</span>
-                    </div>
-                    <p className="dq-row__summary tabular-nums">
-                      Filed {formatDisplayDate(sup.filed)}
-                      {sup.note ? ` (${sup.note})` : ''}: reported revenue {sup.rawRevenue}{' '}
-                      {sup.unit}, profit {sup.rawProfit} {sup.unit}. Replaced by the later filing
-                      for the headline numbers, but kept here for reference.
-                    </p>
-                  </li>
-                ))}
 
-                {conflictHistory.map((conflict) => (
-                  <li key={conflict.filingId} className="dq-row dq-row--warning">
-                    <div className="dq-row__top">
-                      <div className="dq-row__heading">
-                        <h4 className="dq-row__title">
-                          Conflicting records kept ({pluralize(conflict.records.length, 'copy', 'copies')})
-                        </h4>
-                        <span className="badge badge--warn">
-                          <AlertTriangle size={12} aria-hidden="true" />
-                          Needs review
+                      <div className="dq-pair">
+                        <div className="dq-pair__col">
+                          <p className="dq-field-label">What we found</p>
+                          <p className="dq-field-text tabular-nums">
+                            Filed {formatDisplayDate(sup.filed)}
+                            {sup.note ? ` (${sup.note})` : ''}: reported revenue {sup.rawRevenue}{' '}
+                            {sup.unit}, profit {sup.rawProfit} {sup.unit}.
+                          </p>
+                        </div>
+                        <div className="dq-pair__col">
+                          <p className="dq-field-label">What we did</p>
+                          <p className="dq-field-text">
+                            Selected the later filing for headline figures while preserving this
+                            earlier version for audit history.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="dq-row__foot">
+                        <span className="dq-foot-status dq-foot-status--muted">
+                          Preserved for history · not used in headline totals
+                        </span>
+                        <a href={`#fy-${financialYear}`} className="dq-jump-link">
+                          Jump to FY {financialYear.replace('-', '–')}
+                          <ArrowUpRight size={13} aria-hidden="true" />
+                        </a>
+                      </div>
+                    </li>
+                  ))}
+
+                  {conflictHistory.map((conflict) => (
+                    <li key={conflict.filingId} className="dq-row dq-row--warning">
+                      <div className="dq-row__top">
+                        <div className="dq-row__heading">
+                          <span className="dq-category-tag">Conflicting copy</span>
+                          <h4 className="dq-row__title">
+                            Conflicting records kept (
+                            {pluralize(conflict.records.length, 'copy', 'copies')})
+                          </h4>
+                        </div>
+                        <span className="filing-ref">{conflict.filingId}</span>
+                      </div>
+
+                      <div className="dq-pair">
+                        <div className="dq-pair__col">
+                          <p className="dq-field-label">What we found</p>
+                          <p className="dq-field-text">{formatIsoDatesInText(conflict.reason)}</p>
+                        </div>
+                        <div className="dq-pair__col">
+                          <p className="dq-field-label">What we did</p>
+                          <p className="dq-field-text">
+                            Kept every conflicting copy in history rather than silently discarding
+                            data.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="dq-row__foot">
+                        <span className="dq-foot-status dq-foot-status--warn">
+                          Human verification required
                         </span>
                       </div>
-                      <span className="filing-ref">{conflict.filingId}</span>
-                    </div>
-                    <p className="dq-row__summary">{conflict.reason}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {!showReview && !showAuto && !showPreserved && (
+              <p className="section-subtitle">No entries match this filter.</p>
+            )}
+          </div>
         </div>
       )}
     </section>

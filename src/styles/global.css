@@ -5,11 +5,18 @@
   --color-stone: #e9e6df;
   --color-stone-soft: #f2f0ea;
   --color-ink: #263b38;
-  --color-ink-secondary: #485b58; /* >= 6.6:1 contrast on #f9f8f5 */
-  --color-ink-muted: #5b6d6a;     /* >= 5.1:1 contrast on #f9f8f5 */
+  --color-ink-secondary: #485b58; /* >= 6.2:1 on #f2f0ea, >= 6.6:1 on #f9f8f5 */
+  --color-ink-muted: #536461;     /* >= 5.2:1 on #f2f0ea, >= 5.6:1 on #f9f8f5 */
 
   --color-border: #dcd8cf;
   --color-border-strong: #c2bdb2;
+  --color-border-ink: rgba(249, 248, 245, 0.16);
+  --color-border-spruce: rgba(249, 248, 245, 0.22);
+
+  /* Inverted Colophon Text Tokens (on #263b38) */
+  --color-on-ink: #f9f8f5;
+  --color-on-ink-secondary: #dcd6ca; /* >= 8.2:1 on #263b38 */
+  --color-on-ink-muted: #c2bbb0;     /* >= 6.2:1 on #263b38 */
 
   /* Signature Accent: Spruce teal */
   --color-spruce: #0d5669;
@@ -68,7 +75,10 @@
   --text-xl: 1.375rem;   /* 22px */
   --text-2xl: 1.75rem;   /* 28px */
   --text-3xl: 2.125rem;  /* 34px */
-  --text-hero: clamp(1.85rem, 3.2vw, 2.5rem);
+  --text-hero: clamp(2rem, 3.6vw, 2.75rem);
+  --text-display: clamp(2.15rem, 4.2vw, 3.15rem);
+  --text-chapter: clamp(1.75rem, 2.8vw, 2.25rem);
+  --text-year: clamp(1.5rem, 2.2vw, 2rem);
 
   /* 8px spacing system */
   --space-1: 0.25rem;  /* 4px */
@@ -80,6 +90,8 @@
   --space-8: 2rem;     /* 32px */
   --space-10: 2.5rem;  /* 40px */
   --space-12: 3rem;    /* 48px */
+  --space-14: 3.5rem;  /* 56px */
+  --space-16: 4rem;    /* 64px */
 
   /* Radii & elevation (restrained editorial style) */
   --radius-sm: 4px;
@@ -90,8 +102,9 @@
   --shadow-md: 0 4px 14px rgba(38, 59, 56, 0.07);
 
   /* Layout */
-  --container-max: 1120px;
+  --container-max: 1160px;
   --tap-min: 44px;
+  --header-height: 56px;
 }
 
 *,
@@ -151,7 +164,7 @@ summary {
   font-variant-numeric: tabular-nums;
 }
 
-/* Shared filing reference monospace chip */
+/* Shared filing reference monospace tag (borderless to reduce visual noise) */
 .filing-ref {
   display: inline-flex;
   align-items: center;
@@ -160,9 +173,9 @@ summary {
   font-weight: 500;
   line-height: 1.25;
   padding: 2px 6px;
-  border-radius: var(--radius-sm);
-  background: var(--color-stone-soft);
-  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  background: #ece9e1;
+  border: none;
   color: var(--color-ink-secondary);
   white-space: nowrap;
 }
@@ -213,6 +226,68 @@ summary {
   .container {
     padding-inline: var(--space-8);
   }
+}
+
+/* Full-bleed editorial surface bands */
+.band {
+  width: 100%;
+  padding-block: var(--space-10);
+}
+
+@media (min-width: 768px) {
+  .band {
+    padding-block: var(--space-12);
+  }
+}
+
+@media (min-width: 1024px) {
+  .band {
+    padding-block: var(--space-14);
+  }
+}
+
+.band--hero {
+  padding-block: var(--space-6) var(--space-8);
+}
+
+@media (min-width: 1024px) {
+  .band--hero {
+    padding-block: var(--space-8) var(--space-10);
+  }
+}
+
+.band--spruce-tight {
+  padding-block: 0;
+}
+
+.band--paper {
+  background: var(--color-paper);
+}
+
+.band--white {
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.band--stone {
+  background: var(--color-stone-soft);
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.band--stone .filing-ref {
+  background: #e3e0d7;
+}
+
+.band--spruce {
+  background: var(--color-spruce);
+  color: var(--color-on-ink);
+}
+
+.band--ink {
+  background: var(--color-ink);
+  color: var(--color-on-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {
