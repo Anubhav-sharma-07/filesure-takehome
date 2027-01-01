@@ -1,33 +1,56 @@
 :root {
-  /* Palette: Warm Editorial Research */
-  --color-bg: #f9f8f5;
+  /* Core FileSure Brand & Editorial Surfaces */
+  --color-paper: #f9f8f5;
   --color-surface: #ffffff;
-  --color-surface-subtle: #f3f1ec;
-  --color-border: #e4e1d9;
-  --color-border-strong: #cbc6ba;
+  --color-stone: #e9e6df;
+  --color-stone-soft: #f2f0ea;
+  --color-ink: #263b38;
+  --color-ink-secondary: #485b58; /* >= 6.6:1 contrast on #f9f8f5 */
+  --color-ink-muted: #5b6d6a;     /* >= 5.1:1 contrast on #f9f8f5 */
 
-  --color-text: #141b1f;
-  --color-text-secondary: #4a5358;
-  --color-text-muted: #5d666c; /* >= 5.3:1 contrast on #f9f8f5 */
+  --color-border: #dcd8cf;
+  --color-border-strong: #c2bdb2;
 
-  /* Single primary accent: deep spruce teal */
-  --color-accent: #0d5669;
-  --color-accent-hover: #094150;
-  --color-accent-soft: #eef5f7;
-  --color-accent-border: #c1dae2;
+  /* Signature Accent: Spruce teal */
+  --color-spruce: #0d5669;
+  --color-spruce-dark: #09404f;
+  --color-spruce-soft: #edf4f6;
+  --color-spruce-border: #bfd6dc;
 
-  /* Semantic status colours (always paired with icon + label) */
-  --color-loss: #992b2b;
-  --color-loss-bg: #fcf2f2;
-  --color-loss-border: #efc7c7;
+  /* Semantic Data & Status Colours (always paired with icon or text label) */
+  --color-positive: #477a65;
+  --color-positive-bg: #eef4f1;
+  --color-positive-border: #c5dad1;
 
-  --color-warn: #8c4607; /* >= 5.8:1 contrast on #fdf6e9 */
-  --color-warn-bg: #fdf6e9;
-  --color-warn-border: #eed3a0;
+  --color-loss: #a94e45;
+  --color-loss-text: #8c3730;     /* >= 6.0:1 contrast on #faf1f0 */
+  --color-loss-bg: #faf1f0;
+  --color-loss-border: #e6c6c2;
 
-  --color-info: #0d5669;
-  --color-info-bg: #eef5f7;
-  --color-info-border: #c1dae2;
+  --color-amber: #d5a14a;         /* Visual bars, borders & markers */
+  --color-amber-text: #7d4c08;    /* >= 5.8:1 contrast on #fcf5e7 */
+  --color-amber-bg: #fcf5e7;
+  --color-amber-border: #e9cf9a;
+
+  /* Semantic Aliases (consumed by existing components) */
+  --color-bg: var(--color-paper);
+  --color-surface-subtle: var(--color-stone-soft);
+  --color-text: var(--color-ink);
+  --color-text-secondary: var(--color-ink-secondary);
+  --color-text-muted: var(--color-ink-muted);
+
+  --color-accent: var(--color-spruce);
+  --color-accent-hover: var(--color-spruce-dark);
+  --color-accent-soft: var(--color-spruce-soft);
+  --color-accent-border: var(--color-spruce-border);
+
+  --color-warn: var(--color-amber-text);
+  --color-warn-bg: var(--color-amber-bg);
+  --color-warn-border: var(--color-amber-border);
+
+  --color-info: var(--color-spruce);
+  --color-info-bg: var(--color-spruce-soft);
+  --color-info-border: var(--color-spruce-border);
 
   --color-error: #8c1d18;
   --color-error-bg: #fceeee;
@@ -45,7 +68,7 @@
   --text-xl: 1.375rem;   /* 22px */
   --text-2xl: 1.75rem;   /* 28px */
   --text-3xl: 2.125rem;  /* 34px */
-  --text-hero: clamp(1.75rem, 3vw, 2.375rem);
+  --text-hero: clamp(1.85rem, 3.2vw, 2.5rem);
 
   /* 8px spacing system */
   --space-1: 0.25rem;  /* 4px */
@@ -63,11 +86,11 @@
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-pill: 999px;
-  --shadow-sm: 0 1px 2px rgba(20, 27, 31, 0.04);
-  --shadow-md: 0 4px 12px rgba(20, 27, 31, 0.06);
+  --shadow-sm: 0 1px 2px rgba(38, 59, 56, 0.04);
+  --shadow-md: 0 4px 14px rgba(38, 59, 56, 0.07);
 
   /* Layout */
-  --container-max: 1100px;
+  --container-max: 1120px;
   --tap-min: 44px;
 }
 
@@ -138,9 +161,9 @@ summary {
   line-height: 1.25;
   padding: 2px 6px;
   border-radius: var(--radius-sm);
-  background: var(--color-surface-subtle);
+  background: var(--color-stone-soft);
   border: 1px solid var(--color-border);
-  color: var(--color-text-secondary);
+  color: var(--color-ink-secondary);
   white-space: nowrap;
 }
 
@@ -163,7 +186,7 @@ summary {
   z-index: 100;
   padding: var(--space-3) var(--space-4);
   background: var(--color-accent);
-  color: #fff;
+  color: #ffffff;
   border-radius: var(--radius-sm);
   font-weight: 600;
   text-decoration: none;
@@ -189,5 +212,19 @@ summary {
 @media (min-width: 1024px) {
   .container {
     padding-inline: var(--space-8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
