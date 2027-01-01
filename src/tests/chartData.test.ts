@@ -7,6 +7,7 @@ import {
   formatAxisCrores,
   formatAxisLakhs,
 } from '../lib/chartData.ts';
+import { formatDisplayDate, formatIsoDatesInText, pluralize } from '../lib/displayFormat.ts';
 
 describe('chartData.ts', () => {
   it('keeps missing financial years as null gaps (never zero)', () => {
@@ -33,6 +34,8 @@ describe('chartData.ts', () => {
     expect(fy2324.profitLakhs).toBeCloseTo(0.77, 6);
     expect(fy2324.suggestedUnit).toBe('crores');
     expect(fy2324.inferredRevenueInr).toBe(89_100_000);
+    expect(fy2324.inferredRevenueCrores).toBeCloseTo(8.91, 6);
+    expect(fy2324.inferredProfitLakhs).toBeCloseTo(77, 6);
     expect(fy2324.filingId).toBe('S1239');
   });
 
@@ -101,5 +104,21 @@ describe('chartData.ts', () => {
     expect(largeTicks).toContain(0);
     expect(largeTicks[0]).toBeLessThanOrEqual(-400);
     expect(largeTicks[largeTicks.length - 1]).toBeGreaterThanOrEqual(2200);
+  });
+
+  it('formats ISO dates as "11 Jul 2016" and handles singular/plural copy naturally', () => {
+    expect(formatDisplayDate('2016-07-11')).toBe('11 Jul 2016');
+    expect(formatDisplayDate('2025-10-30')).toBe('30 Oct 2025');
+    expect(formatDisplayDate('2020-01-05')).toBe('5 Jan 2020');
+    expect(formatDisplayDate('not-a-date')).toBe('not-a-date');
+    expect(formatIsoDatesInText('Filed 2019-10-29 and 2020-01-20.')).toBe(
+      'Filed 29 Oct 2019 and 20 Jan 2020.',
+    );
+
+    expect(pluralize(1, 'missing year')).toBe('1 missing year');
+    expect(pluralize(2, 'missing year')).toBe('2 missing years');
+    expect(pluralize(1, 'note')).toBe('1 note');
+    expect(pluralize(5, 'note')).toBe('5 notes');
+    expect(pluralize(2, 'copy', 'copies')).toBe('2 copies');
   });
 });

@@ -1,3 +1,4 @@
+import { AlertTriangle } from 'lucide-react';
 import { formatInrCompact } from '../lib/buildStory.ts';
 import type { StorySummary, StoryYear } from '../lib/types.ts';
 
@@ -11,23 +12,28 @@ export function FinancialHighlights({ summary, years }: FinancialHighlightsProps
   const latestProfitIsLoss = (summary.latestProfitInr ?? 0) < 0;
   const lossYears = years.filter((y) => y.isLoss).map((y) => y.financialYear);
 
+  const splitToken = ' Data note: ';
+  const splitIdx = summary.verdict.indexOf(splitToken);
+  const dataNote = splitIdx === -1 ? null : summary.verdict.slice(splitIdx + splitToken.length);
+
   return (
-    <section className="brief-metrics" aria-labelledby="highlights-heading">
+    <div className="spruce-band-wrap" aria-labelledby="highlights-heading">
       <h2 id="highlights-heading" className="sr-only">
         Key financial highlights
       </h2>
-      <div className="brief-metrics__grid">
-        <article className="brief-metric">
-          <p className="brief-metric__label">Latest reported revenue</p>
-          <p className="brief-metric__value tabular-nums">
+
+      <div className="spruce-band">
+        <article className="spruce-metric">
+          <p className="spruce-metric__label">Latest reported revenue</p>
+          <p className="spruce-metric__value tabular-nums">
             {summary.latestRevenueInr !== null ? formatInrCompact(summary.latestRevenueInr) : '—'}
           </p>
-          <p className="brief-metric__meta">
+          <p className="spruce-metric__meta">
             {latestYear ? (
               <>
                 <span>FY {latestYear.financialYear} · Reported</span>
                 {latestYear.filingIds[0] && (
-                  <span className="filing-ref">{latestYear.filingIds[0]}</span>
+                  <span className="spruce-ref">{latestYear.filingIds[0]}</span>
                 )}
               </>
             ) : (
@@ -36,23 +42,21 @@ export function FinancialHighlights({ summary, years }: FinancialHighlightsProps
           </p>
         </article>
 
-        <article className="brief-metric">
-          <p className="brief-metric__label">
+        <article className="spruce-metric">
+          <p className="spruce-metric__label">
             Latest reported {latestProfitIsLoss ? 'loss' : 'profit'}
           </p>
-          <p
-            className={`brief-metric__value tabular-nums ${latestProfitIsLoss ? 'brief-metric__value--loss' : ''}`}
-          >
+          <p className="spruce-metric__value tabular-nums">
             {summary.latestProfitInr !== null ? formatInrCompact(summary.latestProfitInr) : '—'}
           </p>
-          <p className="brief-metric__meta">
+          <p className="spruce-metric__meta">
             {latestYear ? (
               <>
                 <span>
                   FY {latestYear.financialYear} · {latestProfitIsLoss ? 'Loss' : 'Profit'} · Reported
                 </span>
                 {latestYear.filingIds[0] && (
-                  <span className="filing-ref">{latestYear.filingIds[0]}</span>
+                  <span className="spruce-ref">{latestYear.filingIds[0]}</span>
                 )}
               </>
             ) : (
@@ -61,10 +65,10 @@ export function FinancialHighlights({ summary, years }: FinancialHighlightsProps
           </p>
         </article>
 
-        <article className="brief-metric">
-          <p className="brief-metric__label">Loss-making years</p>
-          <p className="brief-metric__value tabular-nums">{summary.lossYearsCount}</p>
-          <p className="brief-metric__meta">
+        <article className="spruce-metric">
+          <p className="spruce-metric__label">Loss-making years</p>
+          <p className="spruce-metric__value tabular-nums">{summary.lossYearsCount}</p>
+          <p className="spruce-metric__meta">
             {lossYears.length > 0 ? (
               <span>{lossYears.map((fy) => `FY ${fy}`).join(', ')}</span>
             ) : (
@@ -73,6 +77,15 @@ export function FinancialHighlights({ summary, years }: FinancialHighlightsProps
           </p>
         </article>
       </div>
-    </section>
+
+      {dataNote && (
+        <div className="spruce-qualification" role="note">
+          <AlertTriangle size={15} aria-hidden="true" />
+          <p>
+            <strong>Qualification:</strong> {dataNote}
+          </p>
+        </div>
+      )}
+    </div>
   );
 }

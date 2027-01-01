@@ -16,7 +16,9 @@ export interface ChartPoint {
   yoyRevenueLabel: string | null;
   yoyProfitLabel: string | null;
   inferredRevenueInr: number | null;
+  inferredRevenueCrores: number | null;
   inferredProfitInr: number | null;
+  inferredProfitLakhs: number | null;
   suggestedUnit: string | null;
 }
 
@@ -64,7 +66,15 @@ export function buildChartData(years: readonly StoryYear[]): ChartPoint[] {
       yoyRevenueLabel: y.yoy?.revenueLabel ?? null,
       yoyProfitLabel: y.yoy?.profitLabel ?? null,
       inferredRevenueInr: y.unitAnomaly?.inferredRevenueInr ?? null,
+      inferredRevenueCrores:
+        y.unitAnomaly?.inferredRevenueInr != null
+          ? y.unitAnomaly.inferredRevenueInr / 10_000_000
+          : null,
       inferredProfitInr: y.unitAnomaly?.inferredProfitInr ?? null,
+      inferredProfitLakhs:
+        y.unitAnomaly?.inferredProfitInr != null
+          ? y.unitAnomaly.inferredProfitInr / 100_000
+          : null,
       suggestedUnit: y.unitAnomaly?.suggestedUnit ?? null,
     };
   });

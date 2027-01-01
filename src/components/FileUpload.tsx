@@ -18,6 +18,7 @@ import {
   MAX_UPLOAD_BYTES,
 } from '../lib/inputHandler.ts';
 import type { DataSource } from '../lib/inputHandler.ts';
+import { pluralize } from '../lib/displayFormat.ts';
 import type { StoryModel, ValidationError } from '../lib/types.ts';
 
 interface FileUploadProps {
@@ -43,14 +44,13 @@ export function FileUpload({ dataSource, onStoryLoaded, onResetSample }: FileUpl
     setError(null);
     setSuccessMessage(null);
 
-    // Guard file type and size BEFORE reading contents into browser memory.
     if (!isSupportedJsonFile({ name: file.name, size: file.size, type: file.type })) {
       setError({
         recordIndex: -1,
         filingId: null,
         field: 'file',
         message: `Unsupported file type for "${file.name}". Only .json files are accepted.`,
-        hint: 'Choose a file ending in .json containing your company filings object.',
+        hint: 'Choose a file ending in .json containing your company filings.',
       });
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
@@ -62,7 +62,7 @@ export function FileUpload({ dataSource, onStoryLoaded, onResetSample }: FileUpl
         filingId: null,
         field: 'file',
         message: `File "${file.name}" is ${formatFileSize(file.size)}, which exceeds the 2 MB limit.`,
-        hint: 'Reduce the file size to 2 MB or less and upload again.',
+        hint: 'Use a file that is 2 MB or smaller and try again.',
       });
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
@@ -83,9 +83,11 @@ export function FileUpload({ dataSource, onStoryLoaded, onResetSample }: FileUpl
         onStoryLoaded(result.story, { kind: 'file', name: file.name, size: file.size });
         const skipped = result.story.summary.skippedRecordsCount;
         const skippedNote =
-          skipped > 0 ? ` ${skipped} invalid record(s) were skipped (see Audit ledger).` : '';
+          skipped > 0
+            ? ` ${pluralize(skipped, 'invalid record')} skipped (see Data problems).`
+            : '';
         setSuccessMessage(
-          `Analyzed "${file.name}" (${formatFileSize(file.size)}, ${result.story.summary.totalFilingsRead} filings read).${skippedNote}`,
+          `Read "${file.name}" (${formatFileSize(file.size)}, ${pluralize(result.story.summary.totalFilingsRead, 'record')}).${skippedNote}`,
         );
       }
     } catch {
@@ -94,7 +96,7 @@ export function FileUpload({ dataSource, onStoryLoaded, onResetSample }: FileUpl
         filingId: null,
         field: 'file',
         message: `Could not read "${file.name}".`,
-        hint: 'Check that the file is accessible and encoded as UTF-8 JSON text.',
+        hint: 'Check that the file is readable UTF-8 text.',
       });
     } finally {
       setIsProcessing(false);
@@ -138,9 +140,11 @@ export function FileUpload({ dataSource, onStoryLoaded, onResetSample }: FileUpl
       onStoryLoaded(result.story, { kind: 'paste' });
       const skipped = result.story.summary.skippedRecordsCount;
       const skippedNote =
-        skipped > 0 ? ` ${skipped} invalid record(s) were skipped (see Audit ledger).` : '';
+        skipped > 0
+          ? ` ${pluralize(skipped, 'invalid record')} skipped (see Data problems).`
+          : '';
       setSuccessMessage(
-        `Analyzed pasted JSON (${result.story.summary.totalFilingsRead} filings read).${skippedNote}`,
+        `Read pasted JSON (${pluralize(result.story.summary.totalFilingsRead, 'record')}).${skippedNote}`,
       );
     }
 
@@ -158,7 +162,7 @@ export function FileUpload({ dataSource, onStoryLoaded, onResetSample }: FileUpl
     setSelectedFile(null);
     setPastedText('');
     setError(null);
-    setSuccessMessage(wasCustom ? 'Returned to the illustrative sample dataset.' : null);
+    setSuccessMessage(wasCustom ? 'Returned to the illustrative sample file.' : null);
     if (fileInputRef.current) fileInputRef.current.value = '';
     onResetSample();
   };
@@ -168,13 +172,13 @@ export function FileUpload({ dataSource, onStoryLoaded, onResetSample }: FileUpl
   return (
     <section id="load-filings" className="ed-chapter" aria-labelledby="upload-heading">
       <div className="ed-chapter__header">
-        <span className="brief-eyebrow">04 / Analyze your own filings</span>
+        <span className="brief-eyebrow">04 / Try another company file</span>
         <h2 id="upload-heading" className="section-title">
-          Load a custom JSON dataset
+          Try another company file
         </h2>
         <p className="section-subtitle">
-          Upload a <code>.json</code> file or paste filing records to generate a complete report
-          using the same validation and audit pipeline.
+          Upload a JSON file or paste filing records to see the same plain-English summary and
+          data checks for another company.
         </p>
       </div>
 
@@ -218,13 +222,13 @@ export function FileUpload({ dataSource, onStoryLoaded, onResetSample }: FileUpl
             <div className="up-dropzone__copy">
               <p className="up-dropzone__title">
                 {isDragging
-                  ? 'Drop your JSON file to analyze'
+                  ? 'Drop your JSON file here'
                   : isProcessing
-                    ? 'Analyzing filings…'
+                    ? 'Reading your file…'
                     : 'Drag and drop a .json file here'}
               </p>
               <p className="up-dropzone__meta">
-                Supported format: JSON · Maximum size: 2 MB · Previous story stays intact on error
+                JSON format · Up to 2 MB · If a file fails, the current report stays on screen
               </p>
             </div>
 
@@ -240,7 +244,7 @@ export function FileUpload({ dataSource, onStoryLoaded, onResetSample }: FileUpl
                 />
                 <label htmlFor="filings-file-input" className="btn btn--primary file-picker-label">
                   <Upload size={15} aria-hidden="true" />
-                  {isProcessing ? 'Analyzing…' : 'Choose JSON file'}
+                  {isProcessing ? 'Reading…' : 'Choose JSON file'}
                 </label>
               </div>
               <button type="button" className="btn" onClick={handleReset} disabled={!canReset}>
@@ -265,7 +269,7 @@ export function FileUpload({ dataSource, onStoryLoaded, onResetSample }: FileUpl
             noValidate
           >
             <label htmlFor="filings-json-textarea" className="up-label">
-              Filing dataset JSON
+              Company filing records (JSON)
             </label>
             <textarea
               id="filings-json-textarea"
@@ -278,7 +282,7 @@ export function FileUpload({ dataSource, onStoryLoaded, onResetSample }: FileUpl
             />
             <div className="up-actions">
               <button type="submit" className="btn btn--primary" disabled={isProcessing}>
-                {isProcessing ? 'Analyzing…' : 'Analyze JSON'}
+                {isProcessing ? 'Reading…' : 'Analyze JSON'}
               </button>
               <button type="button" className="btn" onClick={handleLoadExample}>
                 Load example format
@@ -303,7 +307,7 @@ export function FileUpload({ dataSource, onStoryLoaded, onResetSample }: FileUpl
           <div className="feedback-banner feedback-banner--error" role="alert">
             <AlertTriangle size={17} aria-hidden="true" />
             <div>
-              <strong>Could not load filings:</strong> {error.message}
+              <strong>Could not read file:</strong> {error.message}
               {error.filingId && (
                 <>
                   {' '}
@@ -312,7 +316,7 @@ export function FileUpload({ dataSource, onStoryLoaded, onResetSample }: FileUpl
               )}
               <div className="feedback-banner__hint">How to fix: {error.hint}</div>
               <div className="feedback-banner__hint">
-                The previous valid company story remains displayed above.
+                The previous valid report stays on screen above.
               </div>
             </div>
           </div>
@@ -329,7 +333,7 @@ export function FileUpload({ dataSource, onStoryLoaded, onResetSample }: FileUpl
 
         <details className="tl-disclosure up-format-disclosure">
           <summary className="tl-disclosure__summary">
-            <span>View expected JSON format</span>
+            <span>View expected file format</span>
             <ChevronDown size={15} aria-hidden="true" />
           </summary>
           <div className="tl-disclosure__body">

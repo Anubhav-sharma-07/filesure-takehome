@@ -31,15 +31,21 @@ export function CompanyStory({
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
-      <Header
-        companyName={story.company.name}
-        note={story.company.note}
-        dataSource={dataSource}
-      />
+      <Header note={story.company.note} dataSource={dataSource} />
       <main id="main-content" className="container page-main">
-        <Verdict verdict={story.summary.verdict} />
-        <FinancialHighlights summary={story.summary} years={story.years} />
-        <CompanyOverview story={story} />
+        <section id="summary" className="hero-section" aria-label="Executive overview">
+          <div className="hero-split">
+            <Verdict
+              companyName={story.company.name}
+              note={story.company.note}
+              dataSource={dataSource}
+              verdict={story.summary.verdict}
+              years={story.years}
+            />
+            <CompanyOverview story={story} />
+          </div>
+          <FinancialHighlights summary={story.summary} years={story.years} />
+        </section>
         <Suspense
           fallback={
             <section id="charts" className="ed-chapter" aria-label="Loading financial charts">
@@ -53,7 +59,7 @@ export function CompanyStory({
         >
           <ChartSection years={story.years} />
         </Suspense>
-        <Timeline years={story.years} />
+        <Timeline years={story.years} allEvents={story.events} />
         <DataQuality
           issues={story.issues}
           conflictHistory={story.conflictHistory}
@@ -70,13 +76,12 @@ export function CompanyStory({
         <div className="container colophon__inner">
           <div className="colophon__grid">
             <div className="colophon__col">
-              <h2 className="colophon__heading">About &amp; methodology</h2>
+              <h2 className="colophon__heading">About &amp; how it works</h2>
               <p className="colophon__text">
-                FileSure turns company filing records into a readable, traceable story. Every input
-                passes through a deterministic browser-side pipeline: Zod schema validation,
-                whole-INR unit normalization, duplicate and conflict handling, revision chain
-                resolution, Indian financial-year organization (April–March), anomaly detection,
-                and filing-level provenance.
+                FileSure turns company filing records into a readable, traceable story. Each record
+                is checked for missing fields, converted to whole rupees, grouped by Indian
+                financial year (April–March), checked for duplicates, revisions, missing years, and
+                unusual jumps, and linked back to its original filing ID.
               </p>
             </div>
 
@@ -84,11 +89,11 @@ export function CompanyStory({
               <h2 className="colophon__heading">Limitations &amp; disclaimer</h2>
               <p className="colophon__text">
                 {dataSource.kind === 'sample'
-                  ? 'The default dataset is illustrative and entirely made up — it does not represent a real company or official MCA filing. '
-                  : 'Currently displaying user-provided JSON data loaded in this browser session. '}
-                Missing years are never treated as zero, suspected unit anomalies remain unverified
-                hypotheses requiring human review, and automated checks do not replace verifying
-                original signed source documents.
+                  ? 'The default company and every figure are made up for demonstration — they do not represent a real company or official MCA filing. '
+                  : 'Currently displaying data loaded in this browser session. '}
+                Missing years are never treated as zero, suspected unit errors remain unverified
+                hypotheses requiring human review, and these checks do not replace verifying
+                original signed documents.
               </p>
             </div>
 
@@ -105,10 +110,10 @@ export function CompanyStory({
                 </div>
                 <div>
                   <dt>Revised filing</dt>
-                  <dd>A later filing for the same FY; earlier versions remain preserved.</dd>
+                  <dd>A later filing for the same FY; earlier versions stay preserved.</dd>
                 </div>
                 <div>
-                  <dt>Suspected unit anomaly</dt>
+                  <dt>Suspected unit error</dt>
                   <dd>Figure over 20× off neighbouring years; kept reported for human review.</dd>
                 </div>
               </dl>
@@ -117,8 +122,7 @@ export function CompanyStory({
 
           <div className="colophon__bar">
             <span>
-              Processed locally in your browser · No backend or database · Built with React,
-              TypeScript, Vite, Recharts &amp; Zod
+              Processed locally in your browser · No server upload · No database
             </span>
           </div>
         </div>

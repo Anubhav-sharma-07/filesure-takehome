@@ -1,3 +1,4 @@
+import { formatDisplayDate, pluralize } from '../lib/displayFormat.ts';
 import type { StoryModel } from '../lib/types.ts';
 
 interface CompanyOverviewProps {
@@ -10,51 +11,69 @@ export function CompanyOverview({ story }: CompanyOverviewProps) {
     .reverse()
     .find((y) => y.shareholders !== null);
 
+  const totalRead = story.summary.totalFilingsRead;
+  const uniqueCount = new Set(story.events.map((e) => e.filingId)).size;
+  const recordLabel =
+    uniqueCount === totalRead
+      ? pluralize(totalRead, 'record')
+      : `${pluralize(totalRead, 'record')} · ${pluralize(uniqueCount, 'unique filing')}`;
+
+  const needsReviewText =
+    story.summary.needsReviewCount === 0
+      ? 'none need review'
+      : `${story.summary.needsReviewCount} need review`;
+
   return (
-    <section className="brief-meta-rail" aria-labelledby="overview-heading">
-      <h2 id="overview-heading" className="sr-only">
-        Company filing metadata
+    <aside className="hero-rail" aria-labelledby="overview-heading">
+      <h2 id="overview-heading" className="hero-rail__heading">
+        At a glance
       </h2>
-      <dl className="brief-meta-rail__grid">
-        <div className="brief-meta-item">
-          <dt className="brief-meta-item__label">Incorporated</dt>
-          <dd className="brief-meta-item__value tabular-nums">
-            <span>{incorporationEvent ? incorporationEvent.filed : 'Not in dataset'}</span>
+      <dl className="hero-rail__list">
+        <div className="hero-rail__item">
+          <dt className="hero-rail__label">Incorporated</dt>
+          <dd className="hero-rail__value tabular-nums">
+            <span>
+              {incorporationEvent ? formatDisplayDate(incorporationEvent.filed) : 'Not in file'}
+            </span>
             {incorporationEvent && (
               <span className="filing-ref">{incorporationEvent.filingId}</span>
             )}
           </dd>
         </div>
 
-        <div className="brief-meta-item">
-          <dt className="brief-meta-item__label">Accounts covered</dt>
-          <dd className="brief-meta-item__value tabular-nums">
-            <span>
-              {story.summary.firstYear && story.summary.latestYear
-                ? `FY ${story.summary.firstYear} – ${story.summary.latestYear}`
-                : 'No accounts'}
-            </span>
+        <div className="hero-rail__item">
+          <dt className="hero-rail__label">Accounts covered</dt>
+          <dd className="hero-rail__value tabular-nums">
+            {story.summary.firstYear && story.summary.latestYear ? (
+              <span>
+                <span style={{ whiteSpace: 'nowrap' }}>FY {story.summary.firstYear}</span>
+                {' – '}
+                <span style={{ whiteSpace: 'nowrap' }}>{story.summary.latestYear}</span>
+              </span>
+            ) : (
+              <span>No accounts</span>
+            )}
           </dd>
-          <span className="brief-meta-item__sub">
+          <span className="hero-rail__sub">
             {story.summary.missingYearsCount === 0
               ? 'No gaps in range'
-              : `${story.summary.missingYearsCount} missing year(s)`}
+              : `${pluralize(story.summary.missingYearsCount, 'missing year')}`}
           </span>
         </div>
 
-        <div className="brief-meta-item">
-          <dt className="brief-meta-item__label">Filings reviewed</dt>
-          <dd className="brief-meta-item__value tabular-nums">
-            <span>{story.summary.totalFilingsRead} records</span>
+        <div className="hero-rail__item">
+          <dt className="hero-rail__label">Filings reviewed</dt>
+          <dd className="hero-rail__value tabular-nums">
+            <span>{recordLabel}</span>
           </dd>
-          <span className="brief-meta-item__sub">
-            {story.summary.issuesCount} note(s) · {story.summary.needsReviewCount} need review
+          <span className="hero-rail__sub">
+            {pluralize(story.summary.issuesCount, 'note')} · {needsReviewText}
           </span>
         </div>
 
-        <div className="brief-meta-item">
-          <dt className="brief-meta-item__label">Shareholders</dt>
-          <dd className="brief-meta-item__value tabular-nums">
+        <div className="hero-rail__item">
+          <dt className="hero-rail__label">Shareholders</dt>
+          <dd className="hero-rail__value tabular-nums">
             <span>
               {latestWithShareholders ? latestWithShareholders.shareholders : 'Not reported'}
             </span>
@@ -63,12 +82,12 @@ export function CompanyOverview({ story }: CompanyOverviewProps) {
             )}
           </dd>
           {latestWithShareholders && (
-            <span className="brief-meta-item__sub">
-              FY {latestWithShareholders.financialYear} return
+            <span className="hero-rail__sub">
+              FY {latestWithShareholders.financialYear} annual return
             </span>
           )}
         </div>
       </dl>
-    </section>
+    </aside>
   );
 }

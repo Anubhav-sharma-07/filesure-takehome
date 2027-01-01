@@ -6,6 +6,7 @@ import {
   Info,
   ShieldAlert,
 } from 'lucide-react';
+import { formatDisplayDate, formatIsoDatesInText, pluralize } from '../lib/displayFormat.ts';
 import type { DuplicateConflictAudit, StoryIssue, StoryYear } from '../lib/types.ts';
 
 interface DataQualityProps {
@@ -28,8 +29,8 @@ function severityMeta(severity: StoryIssue['severity']) {
 function LedgerRow({ issue }: { issue: StoryIssue }) {
   const { className, label, Icon } = severityMeta(issue.severity);
   const uncertaintyText = issue.requiresHumanReview
-    ? 'Unresolved — FileSure cannot independently verify this from the supplied filings alone. Human review is required.'
-    : 'No unresolved ambiguity detected. Original source values remain preserved in the audit trail.';
+    ? 'We cannot verify this from the supplied file alone. Check the original filing.'
+    : 'No unresolved issue here. The original filing stays preserved in history.';
 
   return (
     <li className={`dq-row dq-row--${issue.severity}`}>
@@ -52,24 +53,24 @@ function LedgerRow({ issue }: { issue: StoryIssue }) {
         )}
       </div>
 
-      <p className="dq-row__summary">{issue.whatWeFound}</p>
+      <p className="dq-row__summary">{formatIsoDatesInText(issue.whatWeFound)}</p>
 
       <details className="dq-disclosure">
         <summary className="dq-disclosure__summary">
-          <span>View engine action &amp; verification status</span>
+          <span>What we did &amp; status</span>
           <ChevronDown size={15} aria-hidden="true" />
         </summary>
         <dl className="dq-details-grid">
           <div>
-            <dt>What FileSure did</dt>
-            <dd>{issue.whatWeDid}</dd>
+            <dt>What we did</dt>
+            <dd>{formatIsoDatesInText(issue.whatWeDid)}</dd>
           </div>
           <div>
             <dt>Current status</dt>
             <dd>
               {issue.requiresHumanReview
-                ? 'Requires human review (preserved, not silently changed)'
-                : 'Handled automatically (original filing preserved)'}
+                ? 'Needs human review (original kept)'
+                : 'Handled automatically (original kept)'}
             </dd>
           </div>
           <div className="dq-details-full">
@@ -93,40 +94,42 @@ export function DataQuality({ issues, conflictHistory, years }: DataQualityProps
   return (
     <section id="data-quality" className="ed-chapter" aria-labelledby="quality-heading">
       <div className="ed-chapter__header">
-        <span className="brief-eyebrow">03 / Audit ledger</span>
+        <span className="brief-eyebrow">03 / Data problems</span>
         <h2 id="quality-heading" className="section-title">
-          Data quality &amp; provenance log
+          Data problems
         </h2>
         <p className="section-subtitle">
-          Due-diligence audit of duplicates, revisions, missing years, chronology discrepancies,
-          unrecognised forms, and suspected unit issues. Nothing is silently altered or discarded.
+          Every duplicate, revision, missing year, date mismatch, unrecognised form, and suspected
+          unit error we found — and exactly how we handled it.
         </p>
       </div>
 
-      <div className="dq-summary-strip" aria-label="Audit summary counts">
+      <div className="dq-summary-strip" aria-label="Data problems summary counts">
         <div className="dq-summary-item">
           <span className="dq-summary-item__num tabular-nums">{reviewIssues.length}</span>
-          <span className="dq-summary-item__label">Review required</span>
+          <span className="dq-summary-item__label">Needs review</span>
         </div>
         <div className="dq-summary-item">
           <span className="dq-summary-item__num tabular-nums">{infoIssues.length}</span>
-          <span className="dq-summary-item__label">Informational / handled</span>
+          <span className="dq-summary-item__label">Handled automatically</span>
         </div>
         <div className="dq-summary-item">
           <span className="dq-summary-item__num tabular-nums">{preservedCount}</span>
-          <span className="dq-summary-item__label">Preserved prior / conflict records</span>
+          <span className="dq-summary-item__label">
+            {preservedCount === 1 ? 'Earlier record kept' : 'Earlier records kept'}
+          </span>
         </div>
       </div>
 
       {issues.length === 0 ? (
-        <p className="section-subtitle">No data quality issues were found in these filings.</p>
+        <p className="section-subtitle">No data problems were found in these filings.</p>
       ) : (
         <div className="dq-groups">
           {reviewIssues.length > 0 && (
             <div className="dq-group">
               <h3 className="dq-group__heading">
                 <AlertTriangle size={14} className="quality-group__icon--warn" aria-hidden="true" />
-                Review required / unresolved ({reviewIssues.length})
+                Needs review ({reviewIssues.length})
               </h3>
               <ul className="dq-ledger">
                 {reviewIssues.map((issue) => (
@@ -140,7 +143,7 @@ export function DataQuality({ issues, conflictHistory, years }: DataQualityProps
             <div className="dq-group">
               <h3 className="dq-group__heading">
                 <CheckCircle2 size={14} className="quality-group__icon--accent" aria-hidden="true" />
-                Informational / handled ({infoIssues.length})
+                Handled automatically ({infoIssues.length})
               </h3>
               <ul className="dq-ledger">
                 {infoIssues.map((issue) => (
@@ -154,7 +157,7 @@ export function DataQuality({ issues, conflictHistory, years }: DataQualityProps
             <div className="dq-group">
               <h3 className="dq-group__heading">
                 <Archive size={14} className="quality-group__icon--muted" aria-hidden="true" />
-                Preserved source evidence ({preservedCount})
+                Earlier records kept ({preservedCount})
               </h3>
               <ul className="dq-ledger">
                 {supersededRows.map(({ financialYear, sup }) => (
@@ -162,17 +165,17 @@ export function DataQuality({ issues, conflictHistory, years }: DataQualityProps
                     <div className="dq-row__top">
                       <div className="dq-row__heading">
                         <h4 className="dq-row__title">
-                          Superseded Accounts filing for FY {financialYear}
+                          Earlier accounts for FY {financialYear}
                         </h4>
-                        <span className="badge badge--neutral">Preserved</span>
+                        <span className="badge badge--neutral">Kept for history</span>
                       </div>
                       <span className="filing-ref">{sup.filingId}</span>
                     </div>
                     <p className="dq-row__summary tabular-nums">
-                      Filed {sup.filed}
+                      Filed {formatDisplayDate(sup.filed)}
                       {sup.note ? ` (${sup.note})` : ''}: reported revenue {sup.rawRevenue}{' '}
-                      {sup.unit}, profit {sup.rawProfit} {sup.unit}. Kept in timeline history while
-                      the later filing is selected as active.
+                      {sup.unit}, profit {sup.rawProfit} {sup.unit}. Replaced by the later filing
+                      for the headline numbers, but kept here for reference.
                     </p>
                   </li>
                 ))}
@@ -182,11 +185,11 @@ export function DataQuality({ issues, conflictHistory, years }: DataQualityProps
                     <div className="dq-row__top">
                       <div className="dq-row__heading">
                         <h4 className="dq-row__title">
-                          Conflicting records preserved ({conflict.records.length} copies)
+                          Conflicting records kept ({pluralize(conflict.records.length, 'copy', 'copies')})
                         </h4>
                         <span className="badge badge--warn">
                           <AlertTriangle size={12} aria-hidden="true" />
-                          Preserved
+                          Needs review
                         </span>
                       </div>
                       <span className="filing-ref">{conflict.filingId}</span>
